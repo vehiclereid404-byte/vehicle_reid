@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+/.venv/
+.ipynb_checkpoints/
+
+# Editors
+.vscode/
+.idea/
+
+# Stored with DVC, not git (only the .dvc files are in git)
+/dataset
+/runs/*
+!/runs/*.dvc
+
+# Made by the code
+/work/
+/transfer/
+/transfer.zip
+/mlruns/
+
+# Kept on this computer only
+/data/
+/reports/

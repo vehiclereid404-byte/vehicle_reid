@@ -1,0 +1,84 @@
+"""Grades the predictions of the run in settings.py: mAP@0.5, and precision / recall / F1 at one confidence."""
+import json
+
+import numpy as np
+import pandas as pd
+from settings import DATASET, RUN
+
+
+def load_labels(split):
+    """The answer boxes of a split: one row per box, corners in 4K pixels."""
+    coco = json.loads((DATASET / "detection" / "annotations" / f"{split}.json").read_text())
+    name_of = {im["id"]: im["file_name"] for im in coco["images"]}
+    rows = []
+    for a in coco["annotations"]:
+        x, y, w, h = a["bbox"]
+        rows.append({"image": name_of[a["image_id"]], "x1": x, "y1": y, "x2": x + w, "y2": y + h})
+    return pd.DataFrame(rows)
+
+
+def iou(box, boxes):
+    """Overlap of one box with many boxes: shared area / combined area."""
+    w = np.clip(np.minimum(box[2], boxes[:, 2]) - np.maximum(box[0], boxes[:, 0]), 0, None)
+    h = np.clip(np.minimum(box[3], boxes[:, 3]) - np.maximum(box[1], boxes[:, 1]), 0, None)
+    shared = w * h
+    area_one = (box[2] - box[0]) * (box[3] - box[1])
+    area_many = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+    return shared / (area_one + area_many - shared)
+
+
+def evaluate(guesses, labels, iou_threshold=0.5, confidence=0.5):
+    # answer boxes per image, and which ones are already found
+    answers = {img: g[["x1", "y1", "x2", "y2"]].to_numpy() for img, g in labels.groupby("image")}
+    found = {img: np.zeros(len(b), dtype=bool) for img, b in answers.items()}
+
+    # 1. go through the guesses, most confident first, and mark each one hit or false alarm
+    guesses = guesses.sort_values("score", ascending=False)
+    hit = []
+    for g in guesses.itertuples():
+        boxes = answers.get(g.image)
+        is_hit = False
+        if boxes is not None:
+            overlaps = iou(np.array([g.x1, g.y1, g.x2, g.y2]), boxes)
+            overlaps[found[g.image]] = 0          # an answer box can be matched only once
+            best = overlaps.argmax()
+            if overlaps[best] >= iou_threshold:
+                found[g.image][best] = True
+                is_hit = True
+        hit.append(is_hit)
+    hit = np.array(hit, dtype=bool)
+
+    # 2. precision and recall after each guess (from most to least confident)
+    n_cars = len(labels)
+    hits_so_far = np.cumsum(hit)
+    precision = hits_so_far / np.arange(1, len(hit) + 1)
+    recall = hits_so_far / n_cars
+
+    # 3. AP = area under the precision-recall curve
+    r = np.concatenate(([0.0], recall, [1.0]))
+    p = np.concatenate(([0.0], precision, [0.0]))
+    for i in range(len(p) - 2, -1, -1):           # smooth: precision may only go down as recall goes up
+        p[i] = max(p[i], p[i + 1])
+    steps = np.where(r[1:] != r[:-1])[0]
+    ap = np.sum((r[steps + 1] - r[steps]) * p[steps + 1])
+
+    # 4. precision and recall when you keep only guesses with score >= confidence
+    keep = guesses.score.to_numpy() >= confidence
+    n_hits = hit[keep].sum()
+    prec = n_hits / max(keep.sum(), 1)
+    rec = n_hits / n_cars
+    f1 = 2 * prec * rec / max(prec + rec, 1e-9)
+
+    return {"mAP@0.5": round(float(ap), 4), "precision": round(float(prec), 4), "recall": round(float(rec), 4),
+            "F1": round(float(f1), 4), "cars": n_cars, "guesses": len(guesses), "hits": int(n_hits)}
+
+
+def main():
+    print("run:", RUN.name)
+    for split in ["val", "train"]:
+        guesses = pd.read_csv(RUN / "predictions" / f"{split}.csv")
+        print(split, evaluate(guesses, load_labels(split)))
+
+
+if __name__ == "__main__":
+    main()
