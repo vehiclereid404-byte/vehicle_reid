@@ -1,0 +1,78 @@
+"""Grades the tracks of the run in settings.py against the answer key (dataset/tracking), for example
+    python tracking/evaluate.py val
+IDF1: how much of the time each car carries its own ID (1 = perfect). ID switches: how often a car's ID changed."""
+import sys
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import linear_sum_assignment
+from settings import CAMS, DATASET, RUN, SPLITS
+
+BOX = ["x1", "y1", "x2", "y2"]
+
+
+def load_truth(cam, split):
+    """The answer key of one camera in one split: frame, car, x1, y1, x2, y2."""
+    first, last = SPLITS.loc[split]
+    t = pd.read_csv(DATASET / "tracking" / f"{cam}.csv")
+    t = t[(t.frame >= first) & (t.frame <= last)]
+    return pd.DataFrame({"frame": t.frame, "car": t.track_id, "x1": t.x, "y1": t.y, "x2": t.x + t.w, "y2": t.y + t.h})
+
+
+def overlaps(a, b):
+    """Overlap (shared area / combined area) of every box in a with every box in b."""
+    w = np.clip(np.minimum(a[:, None, 2], b[None, :, 2]) - np.maximum(a[:, None, 0], b[None, :, 0]), 0, None)
+    h = np.clip(np.minimum(a[:, None, 3], b[None, :, 3]) - np.maximum(a[:, None, 1], b[None, :, 1]), 0, None)
+    area_a = (a[:, 2] - a[:, 0]) * (a[:, 3] - a[:, 1])
+    area_b = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    return w * h / (area_a[:, None] + area_b[None, :] - w * h)
+
+
+def count(truth, tracks, min_overlap=0.5):
+    """Counts what the scores need, frame by frame."""
+    matched, close = [], []                       # one-to-one pairs per frame; every pair that overlaps enough
+    tracks_by_frame = dict(tuple(tracks.groupby("frame")))
+    for frame, t in truth.groupby("frame"):
+        h = tracks_by_frame.get(frame)
+        if h is None:
+            continue
+        o = overlaps(t[BOX].to_numpy(), h[BOX].to_numpy())
+        for r, c in zip(*np.nonzero(o >= min_overlap)):
+            close.append((t.car.iloc[r], h.track_id.iloc[c]))
+        for r, c in zip(*linear_sum_assignment(-o)):          # the pairing with the largest total overlap
+            if o[r, c] >= min_overlap:
+                matched.append((frame, t.car.iloc[r], h.track_id.iloc[c]))
+    matched = pd.DataFrame(matched, columns=["frame", "car", "track_id"]).sort_values(["car", "frame"])
+
+    # ID switch: a car is matched to a different tracker ID than the last time it was matched
+    before = matched.groupby("car").track_id.shift()
+    switches = int((before.notna() & (matched.track_id != before)).sum())
+
+    # IDF1: give every car one tracker ID for the whole video, the pairing that agrees most often
+    together = pd.DataFrame(close, columns=["car", "track_id"]).value_counts().unstack(fill_value=0).to_numpy()
+    rows, cols = linear_sum_assignment(-together)
+    return {"true boxes": len(truth), "tracker boxes": len(tracks), "matched": len(matched),
+            "id matched": int(together[rows, cols].sum()), "switches": switches,
+            "cars": truth.car.nunique(), "tracker IDs": tracks.track_id.nunique()}
+
+
+def scores(c):
+    """IDF1, MOTA and the counts behind them."""
+    misses, false = c["true boxes"] - c["matched"], c["tracker boxes"] - c["matched"]
+    return {"IDF1": round(2 * c["id matched"] / (c["true boxes"] + c["tracker boxes"]), 4),
+            "MOTA": round(1 - (misses + false + c["switches"]) / c["true boxes"], 4),
+            "ID switches": c["switches"], "missed boxes": misses, "false boxes": false,
+            "cars": c["cars"], "tracker IDs": c["tracker IDs"]}
+
+
+def main():
+    print("run:", RUN.name)
+    for split in sys.argv[1:] or ["val"]:
+        counts = {cam: count(load_truth(cam, split), pd.read_csv(RUN / split / f"{cam}.csv")) for cam in CAMS}
+        counts["all"] = {k: sum(c[k] for c in counts.values()) for k in counts["cam01"]}
+        print(split)
+        print(pd.DataFrame.from_dict({cam: scores(c) for cam, c in counts.items()}, orient="index").to_string())
+
+
+if __name__ == "__main__":
+    main()
