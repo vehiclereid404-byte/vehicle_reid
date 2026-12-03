@@ -75,13 +75,10 @@ def evaluate(guesses, labels, iou_threshold=0.5, confidence=CONFIDENCE):
     precision = hits_so_far / np.arange(1, len(hit) + 1)
     recall = hits_so_far / n_cars
 
-    # 3. AP = area under the precision-recall curve
-    r = np.concatenate(([0.0], recall, [1.0]))
-    p = np.concatenate(([0.0], precision, [0.0]))
-    for i in range(len(p) - 2, -1, -1):           # smooth: precision may only go down as recall goes up
-        p[i] = max(p[i], p[i + 1])
-    steps = np.where(r[1:] != r[:-1])[0]
-    ap = np.sum((r[steps + 1] - r[steps]) * p[steps + 1])
+    # 3. AP = area under the precision-recall curve, measured the COCO way
+    smooth = np.maximum.accumulate(precision[::-1])[::-1]   # precision may only go down as recall goes up
+    at = np.searchsorted(recall, np.linspace(0, 1, 101))     # COCO: read the curve at recall 0, 0.01, ... 1.00
+    ap = np.mean([smooth[i] if i < len(smooth) else 0.0 for i in at])
 
     # 4. precision and recall when you keep only guesses with score >= confidence
     keep = guesses.score.to_numpy() >= confidence
@@ -110,7 +107,9 @@ def evaluate_part(guesses, labels, is_target, iou_threshold=0.5, **options):
 
 def main():
     print("run:", RUN.name)
-    for split in ["val", "train"]:
+    for split in ["val", "train", "test"]:
+        if not (RUN / "predictions" / f"{split}.csv").exists():
+            continue
         guesses, labels = pd.read_csv(RUN / "predictions" / f"{split}.csv"), load_labels(split)
         moving_on_road = (labels.state != "parked") & on_road(labels)
         print(split, "all cars:            ", evaluate(guesses, labels))

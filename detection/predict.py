@@ -1,5 +1,8 @@
-"""Runs the trained detector on the val and train pictures. Saves the boxes in 4K pixels for evaluate.py."""
+"""Runs the trained detector on the pictures of the splits given (default: val and train), for example
+    python detection/predict.py test
+Saves the boxes in 4K pixels for evaluate.py."""
 import importlib
+import sys
 
 import pandas as pd
 from PIL import Image
@@ -12,7 +15,8 @@ def main():
     detector = importlib.import_module(f"detectors.{DETECTOR}")
     model = detector.load(RUN)
     (RUN / "predictions").mkdir(exist_ok=True)
-    for split, folder in [("val", "valid"), ("train", "train")]:
+    for split in sys.argv[1:] or ["val", "train"]:
+        folder = "valid" if split == "val" else split
         rows = []
         for path in sorted((DATA / folder / "images").glob("*.jpg")):
             image = Image.open(path).convert("RGB")

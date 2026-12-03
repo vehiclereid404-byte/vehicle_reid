@@ -5,7 +5,7 @@ from settings import DATA, DATASET, IMAGE_SIZE
 
 def main():
     # val is saved as "valid", the folder name RF-DETR expects; data.yaml tells other detectors where it is
-    for split, folder in [("train", "train"), ("val", "valid")]:
+    for split, folder in [("train", "train"), ("val", "valid"), ("test", "test")]:
         (DATA / folder / "images").mkdir(parents=True, exist_ok=True)
         (DATA / folder / "labels").mkdir(parents=True, exist_ok=True)
         for src in sorted((DATASET / "detection" / "images" / split).glob("*.jpg")):
