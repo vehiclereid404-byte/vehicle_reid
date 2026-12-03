@@ -1,6 +1,6 @@
 outs:
-- md5: 3bdda68271a5096e954b65ea880f11dd.dir
-  size: 168227344
-  nfiles: 6
+- md5: f158cd50bcda3321294984140c8fc803.dir
+  size: 178967424
+  nfiles: 7
   hash: md5
   path: rfdetr_medium_1280

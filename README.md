@@ -63,11 +63,14 @@ To try another detector (for example YOLO):
 
 Nothing else changes: preparing the data, predicting and grading work the same for every detector.
 
-## Results (validation, confidence 0.5)
+## Results (moving cars on the road, confidence 0.5, mAP measured the COCO way)
 
-| Run | mAP@0.5 | Precision | Recall |
-|---|---|---|---|
-| rfdetr_medium_1280 | 0.972 | 0.924 | 0.906 |
+| Run | Split | mAP@0.5 | Precision | Recall |
+|---|---|---|---|---|
+| rfdetr_medium_1280 | val | 0.978 | 0.929 | 0.957 |
+| rfdetr_medium_1280 | test | 0.982 | 0.930 | 0.968 |
+
+All cars (parked included): val 0.967, test 0.977. Each model is tested once, after all choices are made on val.
 
 ## The data
 
