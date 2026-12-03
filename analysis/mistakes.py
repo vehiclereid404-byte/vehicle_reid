@@ -11,9 +11,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent     # the project folder
 sys.path.insert(0, str(ROOT / "detection"))       # to use the detection code
 from evaluate import ROAD, iou, on_road           # noqa: E402  the same rules as the grading
-from settings import DATASET, RUN                 # noqa: E402
+from settings import CONFIDENCE, DATASET, RUN     # noqa: E402
 
-CONFIDENCE = 0.5                                  # boxes below this don't count (as in evaluate.py)
 OUT = ROOT / "work" / "mistakes"
 SIZE_EDGES = [0, 32, 64, 128, 100_000]            # smaller side of a box, in 4K pixels
 SIZE_NAMES = ["under 32", "32-64", "64-128", "128+"]

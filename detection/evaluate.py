@@ -4,7 +4,7 @@ import json
 import cv2
 import numpy as np
 import pandas as pd
-from settings import DATASET, RUN
+from settings import CONFIDENCE, DATASET, RUN
 
 ROAD = json.loads((DATASET / "road_area" / "regions.json").read_text())   # road area polygons per camera
 
@@ -44,12 +44,10 @@ def iou(box, boxes):
     return shared / (area_one + area_many - shared)
 
 
-def evaluate(guesses, labels, iou_threshold=0.5, confidence=0.5):
-    # answer boxes per image, and which ones are already found
+def match(guesses, labels, iou_threshold=0.5):
+    """Goes through the guesses, most confident first, and marks each one a hit or a false alarm."""
     answers = {img: g[["x1", "y1", "x2", "y2"]].to_numpy() for img, g in labels.groupby("image")}
-    found = {img: np.zeros(len(b), dtype=bool) for img, b in answers.items()}
-
-    # 1. go through the guesses, most confident first, and mark each one hit or false alarm
+    found = {img: np.zeros(len(b), dtype=bool) for img, b in answers.items()}    # answer boxes already found
     guesses = guesses.sort_values("score", ascending=False)
     hit = []
     for g in guesses.itertuples():
@@ -63,7 +61,13 @@ def evaluate(guesses, labels, iou_threshold=0.5, confidence=0.5):
                 found[g.image][best] = True
                 is_hit = True
         hit.append(is_hit)
-    hit = np.array(hit, dtype=bool)
+    return guesses.assign(hit=hit)
+
+
+def evaluate(guesses, labels, iou_threshold=0.5, confidence=CONFIDENCE):
+    # 1. mark each guess hit or false alarm
+    guesses = match(guesses, labels, iou_threshold)
+    hit = guesses.hit.to_numpy(dtype=bool)
 
     # 2. precision and recall after each guess (from most to least confident)
     n_cars = len(labels)
@@ -90,12 +94,18 @@ def evaluate(guesses, labels, iou_threshold=0.5, confidence=0.5):
             "F1": round(float(f1), 4), "cars": n_cars, "guesses": len(guesses), "hits": int(n_hits)}
 
 
-def evaluate_part(guesses, labels, is_target, iou_threshold=0.5, **options):
-    """Grades only the labels where is_target is True. A guess on one of the other labels
-    (for example a parked car) is neither a hit nor a false alarm: it is left out."""
+def select_part(guesses, labels, is_target, iou_threshold=0.5):
+    """The labels where is_target is True, and the guesses that are not on one of the other labels
+    (a guess on, for example, a parked car is neither a hit nor a false alarm: it is left out)."""
     targets, others = labels[is_target], labels[~is_target]
     keep = (best_overlap(guesses, targets) >= iou_threshold) | (best_overlap(guesses, others) < iou_threshold)
-    return evaluate(guesses[keep], targets, iou_threshold, **options)
+    return guesses[keep], targets
+
+
+def evaluate_part(guesses, labels, is_target, iou_threshold=0.5, **options):
+    """Grades only the labels where is_target is True."""
+    guesses, targets = select_part(guesses, labels, is_target, iou_threshold)
+    return evaluate(guesses, targets, iou_threshold, **options)
 
 
 def main():
