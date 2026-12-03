@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent     # the project folder
+ROOT = Path(__file__).resolve().parents[2]        # the project folder
 DATA = ROOT / "dataset"
 
 # 1. one row per box, from all three splits

@@ -2,7 +2,7 @@
 import torch
 from rfdetr import RFDETRMedium
 
-RESOLUTION = 1280      # size the model sees (from analysis/box_sizes.py); a multiple of 32
+RESOLUTION = 1280      # size the model sees (from analysis/detection/box_sizes.py); a multiple of 32
 EPOCHS = 50            # maximum; training stops earlier when val stops improving
 BATCH_SIZE = 4         # make it 2 if you get "CUDA out of memory"
 GRAD_ACCUM = 4         # BATCH_SIZE x GRAD_ACCUM = 16 pictures per update

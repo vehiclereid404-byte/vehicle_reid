@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent     # the project folder
+ROOT = Path(__file__).resolve().parents[2]        # the project folder
 sys.path.insert(0, str(ROOT / "detection"))       # to use the detection code
 from evaluate import ROAD, iou, on_road           # noqa: E402  the same rules as the grading
 from settings import CONFIDENCE, DATASET, RUN     # noqa: E402

@@ -15,9 +15,14 @@ dvc pull                          (gets dataset/ and the trained runs in runs/)
 
 ```
 dataset/                the cleaned, split data (DVC); details in dataset/README.md
-analysis/               looking at the data
-  look_at_data.py         draws the labels on one frame per camera -> work/look_at_data/
-  box_sizes.py            how small the cars get when the picture is shrunk
+analysis/               looking at the data and the results, one folder per stage
+  detection/
+    look_at_data.py         draws the labels on one frame per camera -> work/look_at_data/
+    box_sizes.py            how small the cars get when the picture is shrunk
+    mistakes.py             which cars the detector misses, and its false alarms -> work/mistakes/
+    choose_confidence.py    precision, recall and F1 at every confidence cut-off
+  tracking/
+    look_at_tracks.py       how long cars stay in view, gaps, how much they move per frame
 detection/              the detector
   settings.py             paths, and which detector to use
   prepare_data.py         1. training data: pictures at half size, one class "vehicle" -> work/data/
@@ -27,6 +32,10 @@ detection/              the detector
   check_evaluate.py       checks evaluate.py with fake boxes
   make_transfer.py        packs code + training data for another computer -> transfer.zip
   detectors/              one file per detector: rfdetr.py
+tracking/               the tracker (follows each car within one camera)
+  settings.py             which tracker, which boxes to track
+  track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
+  trackers/               one file per tracker (same idea as detectors/)
 runs/                   trained models, one folder per run (DVC)
 work/                   files the code makes (not saved)
 ```

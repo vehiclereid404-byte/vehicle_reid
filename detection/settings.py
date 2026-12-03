@@ -11,4 +11,4 @@ IMAGE_SIZE = (1920, 1080)                           # training pictures: half of
 DETECTOR = "rfdetr"                                 # a file in detection/detectors/ (without .py)
 RUN = ROOT / "runs" / "rfdetr_medium_1280"          # where this run is saved; use a new name for a new run
 
-CONFIDENCE = 0.5                                    # keep boxes with score >= this (chosen with analysis/choose_confidence.py)
+CONFIDENCE = 0.5                                    # keep boxes with score >= this (chosen with analysis/detection/choose_confidence.py)
