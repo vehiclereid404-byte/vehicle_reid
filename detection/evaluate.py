@@ -1,20 +1,37 @@
 """Grades the predictions of the run in settings.py: mAP@0.5, and precision / recall / F1 at one confidence."""
 import json
 
+import cv2
 import numpy as np
 import pandas as pd
 from settings import DATASET, RUN
 
+ROAD = json.loads((DATASET / "road_area" / "regions.json").read_text())   # road area polygons per camera
+
 
 def load_labels(split):
-    """The answer boxes of a split: one row per box, corners in 4K pixels."""
+    """The answer boxes of a split: one row per box, corners in 4K pixels, and moving or parked."""
     coco = json.loads((DATASET / "detection" / "annotations" / f"{split}.json").read_text())
     name_of = {im["id"]: im["file_name"] for im in coco["images"]}
     rows = []
     for a in coco["annotations"]:
         x, y, w, h = a["bbox"]
-        rows.append({"image": name_of[a["image_id"]], "x1": x, "y1": y, "x2": x + w, "y2": y + h})
+        rows.append({"image": name_of[a["image_id"]], "x1": x, "y1": y, "x2": x + w, "y2": y + h,
+                     "state": a["state"]})
     return pd.DataFrame(rows)
+
+
+def on_road(boxes):
+    """True for boxes whose bottom-centre (where the car touches the ground) is inside the road area."""
+    return np.array([any(cv2.pointPolygonTest(np.array(p, np.float32), ((b.x1 + b.x2) / 2, b.y2), False) >= 0
+                         for p in ROAD[b.image[:5]]) for b in boxes.itertuples()], dtype=bool)
+
+
+def best_overlap(guesses, labels):
+    """For each guess, its largest overlap with a label box in the same picture (0 if there is none)."""
+    boxes = {img: g[["x1", "y1", "x2", "y2"]].to_numpy() for img, g in labels.groupby("image")}
+    return np.array([iou(np.array([g.x1, g.y1, g.x2, g.y2]), boxes[g.image]).max() if g.image in boxes else 0.0
+                     for g in guesses.itertuples()])
 
 
 def iou(box, boxes):
@@ -73,11 +90,21 @@ def evaluate(guesses, labels, iou_threshold=0.5, confidence=0.5):
             "F1": round(float(f1), 4), "cars": n_cars, "guesses": len(guesses), "hits": int(n_hits)}
 
 
+def evaluate_part(guesses, labels, is_target, iou_threshold=0.5, **options):
+    """Grades only the labels where is_target is True. A guess on one of the other labels
+    (for example a parked car) is neither a hit nor a false alarm: it is left out."""
+    targets, others = labels[is_target], labels[~is_target]
+    keep = (best_overlap(guesses, targets) >= iou_threshold) | (best_overlap(guesses, others) < iou_threshold)
+    return evaluate(guesses[keep], targets, iou_threshold, **options)
+
+
 def main():
     print("run:", RUN.name)
     for split in ["val", "train"]:
-        guesses = pd.read_csv(RUN / "predictions" / f"{split}.csv")
-        print(split, evaluate(guesses, load_labels(split)))
+        guesses, labels = pd.read_csv(RUN / "predictions" / f"{split}.csv"), load_labels(split)
+        moving_on_road = (labels.state != "parked") & on_road(labels)
+        print(split, "all cars:            ", evaluate(guesses, labels))
+        print(split, "moving cars on road: ", evaluate_part(guesses[on_road(guesses)], labels, moving_on_road))
 
 
 if __name__ == "__main__":
