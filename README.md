@@ -74,14 +74,29 @@ To try another detector (for example YOLO):
 
 Nothing else changes: preparing the data, predicting and grading work the same for every detector.
 
-## Results (moving cars on the road, confidence 0.5, mAP measured the COCO way)
+## Results
+
+Baselines: each stage in its simplest working form, default settings. Each is tested once, after all choices are made
+on val.
+
+**Detection** (moving cars on the road, confidence 0.5, mAP measured the COCO way)
 
 | Run | Split | mAP@0.5 | Precision | Recall |
 |---|---|---|---|---|
 | rfdetr_medium_1280 | val | 0.978 | 0.929 | 0.957 |
 | rfdetr_medium_1280 | test | 0.982 | 0.930 | 0.968 |
 
-All cars (parked included): val 0.967, test 0.977. Each model is tested once, after all choices are made on val.
+All cars (parked included): val 0.967, test 0.977.
+
+**Tracking** (BoT-SORT with its default settings on the detector's boxes; tracked cars on the road, tracker boxes on
+other cars such as parked ones left out)
+
+| Run | Split | IDF1 | MOTA | ID switches | Cars |
+|---|---|---|---|---|---|
+| botsort_on_rfdetr_medium_1280 | val | 0.808 | 0.854 | 74 | 165 |
+| botsort_on_rfdetr_medium_1280 | test | 0.823 | 0.858 | 94 | 239 |
+
+On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of the drop comes from detector mistakes.
 
 ## The data
 
