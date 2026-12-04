@@ -1,6 +1,9 @@
-# vehicle_reid: manual detection
+# vehicle_reid: manual detection and tracking
 
-Vehicle detection on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160, 15 fps, 10 minutes each.
+Following vehicles on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160, 15 fps, 10 minutes each.
+Built stage by stage, each one first as a simple working baseline. Detection and tracking are done; ReID, matching
+across cameras and trip counting come next. The progress report (`reports/project_progress_2026-12-04.pdf`, kept
+locally) explains every step.
 
 ## Setup
 
@@ -8,8 +11,19 @@ Vehicle detection on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160,
 python -m venv .venv
 .venv\Scripts\activate            (Linux: source .venv/bin/activate)
 pip install -r requirements.txt
-dvc pull                          (gets dataset/ and the trained runs in runs/)
+dvc pull                          (gets dataset/ and the runs in runs/)
 ```
+
+Only `detection/predict_video.py` needs the camera videos. Copy them from the shared drive into `videos/`, renamed:
+
+| File | Shared drive | Size (bytes) |
+|---|---|---|
+| `videos/cam01.mp4` | [cam01](https://hoktirol-my.sharepoint.com/:v:/g/personal/u_chandran_hok_ac_at/IQCq5ZQHPb2OQpyiC_RqLHmmAb3ro3m1KyWJdRHxYwwoq80?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=PnW0tE) | 2,258,398,838 |
+| `videos/cam02.mp4` | [cam02](https://hoktirol-my.sharepoint.com/:v:/g/personal/u_chandran_hok_ac_at/IQA0kRLwzsnoRaZFz0V-tnxyAb4eb-lT5BYvyv8aTDB3kQ4?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=OGcGW9) | 1,248,996,690 |
+| `videos/cam03.mp4` | [cam03](https://hoktirol-my.sharepoint.com/:v:/g/personal/u_chandran_hok_ac_at/IQDqB-UTIOlQQpgWaHeaxENTAbVegkZAG3F_nNQJ6wkj51k?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=oFHgKC) | 1,945,000,914 |
+| `videos/cam04.mp4` | [cam04](https://hoktirol-my.sharepoint.com/:v:/g/personal/u_chandran_hok_ac_at/IQA31aYl7mYOQLWJfropLVrbAYn7uMNp7IWX4H8Q4VAhi34?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=R0ZM6F) | 1,435,846,191 |
+
+Check the sizes after copying: they are all different, so they also tell which video is which camera.
 
 ## Folders
 
@@ -30,33 +44,47 @@ detection/              the detector
   predict.py              3. boxes on the pictures of a split -> runs/<run>/predictions/
   evaluate.py             4. grades them: mAP@0.5, precision, recall
   predict_video.py        5. boxes on every frame of the videos, for the tracker -> runs/<run>/every_frame/
+  log_to_mlflow.py        sends a finished run to MLflow: settings, every epoch, grades
   check_evaluate.py       checks evaluate.py with fake boxes
   make_transfer.py        packs code + training data for another computer -> transfer.zip
   detectors/              one file per detector: rfdetr.py
 tracking/               the tracker (follows each car within one camera)
   settings.py             which tracker, which boxes to track
   track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
-  trackers/               one file per tracker (same idea as detectors/)
-runs/                   trained models, one folder per run (DVC)
-videos/                 the camera videos cam01.mp4 ... cam04.mp4, copied from the shared drive (not saved)
+  evaluate.py             grades the tracks: IDF1, MOTA, ID switches
+  trackers/               one file per tracker: botsort.py
+runs/                   trained models and results, one folder per run (DVC)
+  rfdetr_medium_1280/               the detector: model, predictions, boxes on every frame
+  botsort_on_rfdetr_medium_1280/    the tracker's output on the detector's boxes
+videos/                 the camera videos, copied from the shared drive (not saved)
 work/                   files the code makes (not saved)
 ```
 
 ## Run
 
+**Detection**
 ```
 python detection/prepare_data.py
-python detection/train.py         (needs a GPU)
-python detection/predict.py
+python detection/train.py                     (needs a GPU)
+python detection/predict.py val train test
 python detection/evaluate.py
+python detection/predict_video.py val test    (needs a GPU and the videos)
 ```
 
-**Training on the GPU computer:**
-1. Here: `python detection/make_transfer.py`, then copy `transfer.zip` to the GPU computer.
-2. There: unzip it, `cd vehicle_reid`, create a `.venv`, `pip install -r requirements.txt`, then run `train.py` and
-   `predict.py`.
-3. Copy the run folder `runs/<run>/` back here, without the big `*.ckpt` files. Then run `evaluate.py` and
-   `dvc add runs/<run>`.
+**Tracking** (on the boxes from `predict_video.py`; no GPU needed)
+```
+python tracking/track.py val test
+python tracking/evaluate.py val test
+```
+
+Settings are chosen on val; test is scored once per model, at the end.
+
+**On the GPU computer:**
+1. Copy the code there: drag the `detection/` folder over the VS Code tunnel, or run `python detection/make_transfer.py`
+   and copy `transfer.zip` (it also holds the training data).
+2. Start long jobs so they keep running when the connection drops, and log every line straight away:
+   `nohup python -u detection/train.py > train.log 2>&1 &`
+3. Copy the run folder `runs/<run>/` back here, without the big `*.ckpt` files.
 
 ## Change the detector
 
@@ -70,9 +98,48 @@ predict(model, image)       boxes in one picture: (x1, y1, x2, y2, score) in its
 
 To try another detector (for example YOLO):
 1. Copy `detectors/rfdetr.py` to `detectors/yolo.py` and change the inside of the three functions.
-2. In `settings.py`, set `DETECTOR = "yolo"` and a new `RUN` name.
+2. In `detection/settings.py`, set `DETECTOR = "yolo"` and a new `RUN` name.
 
 Nothing else changes: preparing the data, predicting and grading work the same for every detector.
+
+## Change the tracker
+
+Every file in `tracking/trackers/` has the same two functions:
+
+```
+new()                       a fresh tracker, for one camera
+update(tracker, boxes)      the boxes of the next frame in, (x1, y1, x2, y2, score) each;
+                            the cars it follows out, (track_id, x1, y1, x2, y2) each
+```
+
+To try another tracker (for example ByteTrack):
+1. Copy `trackers/botsort.py` to `trackers/bytetrack.py` and change the inside of the two functions.
+2. In `tracking/settings.py`, set `TRACKER = "bytetrack"`.
+
+`BOXES` in the same file says which boxes are tracked: `"labels"` (the perfect boxes from the answer key) or the name of
+a detection run.
+
+## Save and share
+
+New results go to DagsHub in this order (the data before the pointer to it):
+```
+dvc add runs/<run>
+git add runs/<run>.dvc
+git commit -m "..."
+dvc push            (add -j 4 if some uploads fail with "502 Bad Gateway")
+git push
+dvc status -c       ("in sync" means everything is online)
+```
+Teammates get everything with `git pull` and `dvc pull`.
+
+**MLflow on DagsHub (the Experiments page):** in the terminal, set three variables, then run
+`python detection/log_to_mlflow.py`:
+```
+$env:MLFLOW_TRACKING_URI = "https://dagshub.com/Udhay/vehicle_reid.mlflow"
+$env:MLFLOW_TRACKING_USERNAME = "Udhay"
+$env:MLFLOW_TRACKING_PASSWORD = "<your DagsHub token>"
+```
+On Linux it's `export NAME=value`. Never put the token in a file.
 
 ## Results
 
