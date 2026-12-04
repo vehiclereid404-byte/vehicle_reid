@@ -1,0 +1,6 @@
+outs:
+- md5: ef12acea977ad91346c94525937c16a9.dir
+  size: 16855193
+  nfiles: 8
+  hash: md5
+  path: botsort_on_rfdetr_medium_1280
