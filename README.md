@@ -27,8 +27,9 @@ detection/              the detector
   settings.py             paths, and which detector to use
   prepare_data.py         1. training data: pictures at half size, one class "vehicle" -> work/data/
   train.py                2. trains the detector -> runs/<run>/
-  predict.py              3. boxes on the val and train pictures -> runs/<run>/predictions/
+  predict.py              3. boxes on the pictures of a split -> runs/<run>/predictions/
   evaluate.py             4. grades them: mAP@0.5, precision, recall
+  predict_video.py        5. boxes on every frame of the videos, for the tracker -> runs/<run>/every_frame/
   check_evaluate.py       checks evaluate.py with fake boxes
   make_transfer.py        packs code + training data for another computer -> transfer.zip
   detectors/              one file per detector: rfdetr.py
@@ -37,6 +38,7 @@ tracking/               the tracker (follows each car within one camera)
   track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
   trackers/               one file per tracker (same idea as detectors/)
 runs/                   trained models, one folder per run (DVC)
+videos/                 the camera videos cam01.mp4 ... cam04.mp4, copied from the shared drive (not saved)
 work/                   files the code makes (not saved)
 ```
 

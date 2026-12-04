@@ -6,15 +6,15 @@ import sys
 
 import numpy as np
 import pandas as pd
-from settings import BOXES, CAMS, DATASET, RUN, SPLITS, TRACKER
+from settings import BOXES, CAMS, DATASET, ROOT, RUN, SPLITS, TRACKER
 
 
-def load_boxes(cam):
+def load_boxes(cam, split):
     """The boxes to track: frame, x1, y1, x2, y2, score."""
     if BOXES == "labels":                       # the perfect boxes: the answer key without its IDs
         t = pd.read_csv(DATASET / "tracking" / f"{cam}.csv")
         return pd.DataFrame({"frame": t.frame, "x1": t.x, "y1": t.y, "x2": t.x + t.w, "y2": t.y + t.h, "score": 1.0})
-    raise ValueError(f"unknown BOXES: {BOXES}")  # later: a detection run's boxes on every frame
+    return pd.read_csv(ROOT / "runs" / BOXES / "every_frame" / split / f"{cam}.csv")   # a detection run's boxes
 
 
 def main():
@@ -23,7 +23,7 @@ def main():
         first, last = SPLITS.loc[split]
         (RUN / split).mkdir(parents=True, exist_ok=True)
         for cam in CAMS:
-            boxes = load_boxes(cam)
+            boxes = load_boxes(cam, split)
             by_frame = {f: g[["x1", "y1", "x2", "y2", "score"]].to_numpy() for f, g in boxes.groupby("frame")}
             tracker = tracker_code.new()
             rows = []
