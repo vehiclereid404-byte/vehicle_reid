@@ -1,0 +1,15 @@
+{
+ "cross_mAP": 0.9471,
+ "cross_rank1": 0.939,
+ "cross_rank5": 0.9756,
+ "cross_rank10": 0.9817,
+ "cross_queries": 164,
+ "contract_mAP": 0.9421,
+ "contract_rank1": 0.939,
+ "contract_rank5": 0.9695,
+ "contract_rank10": 0.9817,
+ "contract_queries": 164,
+ "tracks": 239,
+ "unlabelled": 0,
+ "vehicles_multicam": 76
+}
