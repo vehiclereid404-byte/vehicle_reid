@@ -1,6 +1,7 @@
 # Everything this project needs: pip install -r requirements.txt
 dvc                      # gets dataset/ and runs/ from DagsHub
 rfdetr[train,loggers]    # the RF-DETR detector (detection/detectors/rfdetr.py)
+ultralytics              # the YOLOv9 detector (detection/detectors/yolov9.py)
 opencv-python
 pandas
 matplotlib               # plots in analysis/

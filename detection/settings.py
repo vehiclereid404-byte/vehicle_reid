@@ -8,7 +8,7 @@ DATASET = ROOT / "dataset"                          # the cleaned, split dataset
 DATA = ROOT / "work" / "data"                       # training data, made by prepare_data.py
 IMAGE_SIZE = (1920, 1080)                           # training pictures: half of 4K
 
-DETECTOR = "rfdetr"                                 # a file in detection/detectors/ (without .py)
-RUN = ROOT / "runs" / "rfdetr_medium_1280"          # where this run is saved; use a new name for a new run
+DETECTOR = "yolov9"                                 # a file in detection/detectors/ (without .py)
+RUN = ROOT / "runs" / "yolov9c_1280"                # where this run is saved; use a new name for a new run
 
 CONFIDENCE = 0.5                                    # keep boxes with score >= this (chosen with analysis/choose_confidence.py)
