@@ -5,4 +5,4 @@ ROOT = Path(__file__).resolve().parent.parent       # the project folder
 REID = ROOT / "dataset" / "reid"                    # the photos and crops.csv
 
 MODEL = "transreid"                                 # a file in reid/models/ (without .py)
-RUN = ROOT / "runs" / "transreid_imagenet"          # where this run is saved; "imagenet" = not trained for ReID yet
+RUN = ROOT / "runs" / "transreid_256"               # where this run is saved (transreid_imagenet = the untrained one)
