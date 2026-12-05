@@ -80,7 +80,15 @@ coverage.xml
 # exclude data and trained models from source control by default
 /data/*
 !/data/README.md
-/models/
+# data/interim: keep the README and the .dvc pointer files of `dvc add` folders in git
+!/data/interim/
+/data/interim/*
+!/data/interim/README.md
+!/data/interim/*.dvc
+# models: weights go through DVC; keep only the .dvc pointer files (models/<stage>/<name>.dvc) in git
+/models/**
+!/models/**/
+!/models/**/*.dvc
 
 # Mac OS-specific storage files
 .DS_Store
@@ -97,3 +105,4 @@ coverage.xml
 
 # Claude: local settings only (.claude/agents is shared)
 .claude/settings.local.json
+.claude/simon/

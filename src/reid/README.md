@@ -21,7 +21,8 @@ All parts use 4 epochs (train accuracy ~99%).
 - Chosen: **part 3** (224 px, stride 16). Part 4 gives the same val mAP but is 2.3× slower.
 - **Test** (164 queries, 76 vehicles, 9,874 gallery crops): **mAP 0.792, Rank-1 88.4%, Rank-5 93.3%**. No tuning on test from here on.
 - Val has only 40 vehicles (1 query = 1.25 points), so differences of 1–2 points can be chance.
-- Checkpoint: `step3_best.pt` (state_dict, ~330 MB).
+- Checkpoint: `models/reid/transreid_s3/best.pt` (state_dict, ~330 MB; training history in `history.csv` next to it).
+  On DagsHub: `dvc pull models/reid/transreid_s3.dvc`.
 
 ## Dec 5: ReID on tracks (run locally, Apple M1 GPU `mps`)
 
@@ -53,16 +54,22 @@ Scores are in `reports/metrics/reid_tracks_transreid_s3_{gt,botsort}.json`.
 
 ## Run it
 
-Needs the videos (step 3 only), the tracker tracks in `../manual_tracking`, and the checkpoint.
+All results are on DagsHub, so you don't need to rerun anything to use them:
 ```
-python -m src.evaluation.reid_eval --weights <step3_best.pt> --split test        # crop score (check of the port)
+dvc pull models/reid/transreid_s3.dvc outputs/reid.dvc data/interim/track_crops.dvc data/interim/track_gt_ids.dvc
+```
+`data/interim/README.md` describes the crops and the gt-id table. To rerun: the videos are needed for step 3 only,
+and the tracker tracks in `../manual_tracking`.
+```
+python -m src.evaluation.reid_eval --weights models/reid/transreid_s3/best.pt --split test        # crop score (check of the port)
 python -m src.reid.cut_track_crops                                               # crops, all cameras (~30 s)
-python -m src.reid.embed_tracks --weights <step3_best.pt>                        # outputs/reid/transreid_s3_*/
+python -m src.reid.embed_tracks --weights models/reid/transreid_s3/best.pt                        # outputs/reid/transreid_s3_*/
 python -m src.evaluation.reid_track_eval --run transreid_s3_gt
 python -m src.evaluation.assign_gt_ids --tracks botsort
 python -m src.evaluation.reid_track_eval --run transreid_s3_botsort --labels data/interim/track_gt_ids/botsort.csv
 ```
 
 ## Next
-- DVC: the checkpoint, the stage(s) in `dvc.yaml` (then `outputs/reid/` is git-ignored), `params.yaml` `reid.model.class`.
+- DVC: so far `dvc add` (checkpoint, `outputs/reid`, `data/interim/track_crops`, `track_gt_ids`). Turn these into a `reid` stage in
+  `dvc.yaml` once tracking writes `outputs/tracks/<run>/`; set `params.yaml` `reid.model.class`.
 - Notebook parts 5 (SIE) and 6 (JPM); a second ReID model (OSNet or ResNet50-IBN) for the Hailo-8L.

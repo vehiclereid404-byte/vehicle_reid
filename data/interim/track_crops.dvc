@@ -1,0 +1,6 @@
+outs:
+- md5: 3f7afc253a5bdaec5209b8dc3334ae44.dir
+  size: 63922043
+  nfiles: 4838
+  hash: md5
+  path: track_crops

@@ -1,0 +1,6 @@
+outs:
+- md5: 9f7c009ec16be30f393d800d980c7293.dir
+  size: 1956784
+  nfiles: 8
+  hash: md5
+  path: reid

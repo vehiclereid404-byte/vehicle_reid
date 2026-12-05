@@ -1,0 +1,6 @@
+outs:
+- md5: 27a810aad14d62e11438c9b6892882c4.dir
+  size: 343963317
+  nfiles: 2
+  hash: md5
+  path: transreid_s3
