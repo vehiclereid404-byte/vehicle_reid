@@ -1,8 +1,10 @@
 """Grades ReID fingerprints: for each query photo, sort the gallery from most to least similar, and see where
 the same car from another camera lands. mAP: are all the right photos near the top. Rank-1: is the first one right."""
+import sys
+
 import numpy as np
 import pandas as pd
-from settings import REID
+from settings import REID, RUN
 
 
 def load_photos(split):
@@ -27,3 +29,13 @@ def evaluate(fingerprints, photos):
         aps.append(np.mean(np.arange(1, len(position) + 1) / position))   # right so far / position, averaged
         first_right.append(right[0])
     return {"mAP": round(float(np.mean(aps)), 4), "Rank-1": round(float(np.mean(first_right)), 4)}
+
+
+def main():
+    print("run:", RUN.name)
+    for split in sys.argv[1:] or ["val"]:
+        print(split, evaluate(np.load(RUN / "fingerprints" / f"{split}.npy"), load_photos(split)))
+
+
+if __name__ == "__main__":
+    main()
