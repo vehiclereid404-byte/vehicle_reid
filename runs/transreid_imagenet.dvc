@@ -1,0 +1,6 @@
+outs:
+- md5: 108c42b79e1a096a3b46d3b819bb4348.dir
+  size: 76416128
+  nfiles: 1
+  hash: md5
+  path: transreid_imagenet
