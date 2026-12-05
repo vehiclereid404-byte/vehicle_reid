@@ -1,7 +1,7 @@
-# vehicle_reid: manual detection and tracking
+# vehicle_reid: manual detection, tracking and ReID
 
 Following vehicles on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160, 15 fps, 10 minutes each.
-Built stage by stage, each one first as a simple working baseline. Detection and tracking are done; ReID, matching
+Built stage by stage, each one first as a simple working baseline. Detection, tracking and ReID are done; matching
 across cameras and trip counting come next. The progress report (`reports/project_progress_2026-12-04.pdf`, kept
 locally) explains every step.
 
@@ -37,6 +37,8 @@ analysis/               looking at the data and the results, one folder per stag
     choose_confidence.py    precision, recall and F1 at every confidence cut-off
   tracking/
     look_at_tracks.py       how long cars stay in view, gaps, how much they move per frame
+  reid/
+    look_at_data.py         photos per car, cameras per car, photo sizes -> work/look_at_reid/
 detection/              the detector
   settings.py             paths, and which detector to use
   prepare_data.py         1. training data: pictures at half size, one class "vehicle" -> work/data/
@@ -53,9 +55,19 @@ tracking/               the tracker (follows each car within one camera)
   track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
   evaluate.py             grades the tracks: IDF1, MOTA, ID switches
   trackers/               one file per tracker: botsort.py
+reid/                   ReID: a fingerprint per vehicle photo, to recognise a vehicle on another camera
+  settings.py             which model, which run
+  train.py                trains the model -> runs/<run>/model.pth, metrics.csv
+  predict.py              fingerprints of the val/test photos -> runs/<run>/fingerprints/
+  evaluate.py             grades them: mAP, Rank-1
+  log_to_mlflow.py        sends a finished run to MLflow
+  check_evaluate.py       checks evaluate.py with fake fingerprints
+  models/                 one file per ReID model: transreid.py
 runs/                   trained models and results, one folder per run (DVC)
   rfdetr_medium_1280/               the detector: model, predictions, boxes on every frame
   botsort_on_rfdetr_medium_1280/    the tracker's output on the detector's boxes
+  transreid_imagenet/               ReID before training (ImageNet weights only): fingerprints
+  transreid_256/                    the trained ReID model, its metrics and fingerprints
 videos/                 the camera videos, copied from the shared drive (not saved)
 work/                   files the code makes (not saved)
 ```
@@ -77,14 +89,21 @@ python tracking/track.py val test
 python tracking/evaluate.py val test
 ```
 
+**ReID** (on the photos in `dataset/reid/`)
+```
+python reid/train.py                  (needs a GPU; about 3 hours)
+python reid/predict.py val test       (minutes on a GPU, hours on a laptop)
+python reid/evaluate.py val test
+```
+
 Settings are chosen on val; test is scored once per model, at the end.
 
 **On the GPU computer:**
-1. Copy the code there: drag the `detection/` folder over the VS Code tunnel, or run `python detection/make_transfer.py`
-   and copy `transfer.zip` (it also holds the training data).
+1. Copy the code there: drag the stage's folder (`detection/` or `reid/`) over the VS Code tunnel. Detection's
+   training data: run `python detection/make_transfer.py` and copy `transfer.zip`. ReID's: copy `dataset/reid/`.
 2. Start long jobs so they keep running when the connection drops, and log every line straight away:
    `nohup python -u detection/train.py > train.log 2>&1 &`
-3. Copy the run folder `runs/<run>/` back here, without the big `*.ckpt` files.
+3. Copy the run folder `runs/<run>/` back here, without the big restart files (`*.ckpt`, `last.pth`).
 
 ## Change the detector
 
@@ -119,6 +138,19 @@ To try another tracker (for example ByteTrack):
 `BOXES` in the same file says which boxes are tracked: `"labels"` (the perfect boxes from the answer key) or the name of
 a detection run.
 
+## Change the ReID model
+
+Every file in `reid/models/` has the same three functions:
+
+```
+train(run_dir)                       train on the training photos, save everything in run_dir
+load(run_dir)                        the model trained in run_dir; the untrained one if run_dir has none
+fingerprints(model, images, cams)    one fingerprint per photo (cams: 0-3 for cam01-cam04)
+```
+
+To try another model: copy `models/transreid.py`, change the inside of the three functions, and in
+`reid/settings.py` set `MODEL` and a new `RUN` name.
+
 ## Save and share
 
 New results go to DagsHub in this order (the data before the pointer to it):
@@ -126,14 +158,14 @@ New results go to DagsHub in this order (the data before the pointer to it):
 dvc add runs/<run>
 git add runs/<run>.dvc
 git commit -m "..."
-dvc push            (add -j 4 if some uploads fail with "502 Bad Gateway")
+dvc push -j 4 runs/<run>.dvc    (name the run: a plain "dvc push" once skipped new runs)
 git push
 dvc status -c       ("in sync" means everything is online)
 ```
 Teammates get everything with `git pull` and `dvc pull`.
 
 **MLflow on DagsHub (the Experiments page):** in the terminal, set three variables, then run
-`python detection/log_to_mlflow.py`:
+`python detection/log_to_mlflow.py` or `python reid/log_to_mlflow.py`:
 ```
 $env:MLFLOW_TRACKING_URI = "https://dagshub.com/Udhay/vehicle_reid.mlflow"
 $env:MLFLOW_TRACKING_USERNAME = "Udhay"
@@ -165,6 +197,17 @@ other cars such as parked ones left out)
 
 On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of the drop comes from detector mistakes.
 
+**ReID** (photos cut from the label boxes; each query photo's vehicle must be found on another camera)
+
+| Run | Split | mAP | Rank-1 |
+|---|---|---|---|
+| transreid_imagenet (not trained for ReID) | val | 0.220 | 0.375 |
+| transreid_256 | val | 0.936 | 0.975 |
+| transreid_256 | test | 0.829 | 0.909 |
+
+TransReID (ViT-Base with camera embedding and jigsaw parts), the authors' VeRi-776 settings, 120 epochs. Val reached
+its level after 10–20 epochs. Test is harder than val: 76 vehicles instead of 40, and a gallery twice as big.
+
 ## The data
 
 | Split | Frames | Pictures | Use |
@@ -175,3 +218,5 @@ On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of th
 
 The pictures are every 10th frame of each block. The gaps between the blocks (30 s) belong to no split, so no
 moving car is in two splits. About half the boxes are parked cars. All details are in `dataset/README.md`.
+
+ReID photos: 225 training vehicles, 40 val and 76 test, following the same time blocks (details in `dataset/README.md`).
