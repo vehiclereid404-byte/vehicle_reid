@@ -9,5 +9,5 @@ CAMS = ["cam01", "cam02", "cam03", "cam04"]
 SPLITS = pd.read_csv(DATASET / "splits.csv").set_index("split")    # first_frame, last_frame of each split
 
 TRACKER = "bytetrack"                                 # a file in tracking/trackers/ (without .py)
-BOXES = "labels"                        # "labels" = the perfect boxes, or a detection run's name
+BOXES = "rfdetr_medium_1280"                        # "labels" = the perfect boxes, or a detection run's name
 RUN = ROOT / "runs" / f"{TRACKER}_on_{BOXES}"       # where this tracking run is saved

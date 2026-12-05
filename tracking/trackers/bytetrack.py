@@ -13,7 +13,8 @@ How it works, every frame:
      seen a second time (or if it appears in the very first frame)
 
 Differences to botsort.py (motion-only BoT-SORT): the Kalman filter follows the aspect ratio and height
-instead of width and height, and only confirmed cars are returned. The settings below are ByteTrack's defaults.
+instead of width and height, and only confirmed cars are returned. The settings below are not ByteTrack's defaults,
+but a tuned version.
 
 MIT License, Copyright (c) 2021 Yifu Zhang. Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the "Software"), to deal in the Software without
@@ -34,8 +35,9 @@ FPS = 15                # frames per second of the videos
 HIGH = 0.5              # boxes surer than this are matched first (ByteTrack: track_thresh)
 LOW = 0.1               # boxes below this are ignored
 NEW_TRACK = 0.6         # a box must be at least this sure to start a new car (ByteTrack: track_thresh + 0.1)
-MATCH = 0.8             # first matching: largest allowed distance (1 - overlap x score) (ByteTrack: match_thresh)
-LOST_SECONDS = 1.0      # how long a car without a box is remembered (original: 30 frames at 30 fps)
+MATCH = 0.9             # first matching: largest allowed distance (1 - overlap x score) (ByteTrack: match_thresh)
+LOST_SECONDS = 2.0      # how long a car without a box is remembered (original: 30 frames at 30 fps)
+SHOW_NEW = False        # True: report a new car from its first frame (like botsort.py); original: from its second
 
 TRACKED, LOST, REMOVED = "tracked", "lost", "removed"
 
@@ -201,7 +203,7 @@ class ByteTrack:
         self.tracked = merge([t for t in self.tracked if t.state == TRACKED], followed)
         self.lost = [t for t in merge(self.lost, lost) if t.state == LOST and t not in self.tracked]
         self.tracked, self.lost = remove_duplicates(self.tracked, self.lost)
-        return [t for t in self.tracked if t.confirmed]                # only cars seen at least twice
+        return [t for t in self.tracked if t.confirmed or SHOW_NEW]    # by default only cars seen at least twice
 
 
 def merge(a, b):
