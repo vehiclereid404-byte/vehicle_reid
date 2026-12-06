@@ -1,0 +1,3 @@
+-r requirements-osnet-smoke.txt
+PyYAML==6.0.4
+mlflow-skinny==3.18.0

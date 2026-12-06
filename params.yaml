@@ -66,13 +66,29 @@ reid:
   model:
     class: null            # e.g. src.reid.osnet:OSNet
     args: {}
+  training:                 # initial OSNet x0.25 settings; not tuned
+    epochs: 10
+    identities_per_batch: 2 # small CPU default; P x K = 4 images
+    crops_per_identity: 2
+    learning_rate: 0.0003
+    weight_decay: 0.0005
+    label_smoothing: 0.1
+    triplet_weight: 1.0
+    eval_batch: 4
+    cpu_threads: 2
 
 matching:
-  run: baseline            # outputs/matching/<run>/
-  input: gt                # tracking + reid run to match
+  run: osnet_e1_time_t080_val  # outputs/matching/<run>/ (development choice on val)
+  input: gt                # tracking run to match
+  reid: osnet_x025_e1_val_gt  # outputs/reid/<reid>/ (track embeddings of the same tracks)
+  window: val              # det_split window to match and score; test stays locked (src/matching/run.py)
   model:
-    class: null            # e.g. src.matching.appearance_time:AppearanceTimeMatcher
-    args: {}
+    class: src.matching.appearance_time:AppearanceTimeMatcher
+    args:
+      sim_threshold: 0.8   # development choice on val, see src/matching/README.md
+      use_time: true
+      windows: models/matching/travel_times_train.json   # src/matching/travel_times.py, train window only
+  dev_thresholds: [0.70, 0.75, 0.80, 0.85, 0.90]   # the only values tried on val (src/matching/dev_sweep.py)
 
 od:
   run: baseline            # outputs/od/<run>/

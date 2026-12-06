@@ -1,16 +1,12 @@
 """ReID score: mAP and Rank-1/5/10 (protocol in docs/pipeline_contract.md, "ReID split").
 
-    python -m src.evaluation.reid_eval --weights notebooks/4.1-sh-kaggle-reid-outputs/step3_best.pt --split test
+    python -m src.evaluation.reid_eval --weights notebooks/4.1-sh-kaggle-reid-outputs/step3_best.pt --split val
+    python -m src.evaluation.reid_eval --weights ... --split test --unlock-test     # locked: only once, at the end
 """
 import argparse
 import time
 
-import cv2
 import numpy as np
-import pandas as pd
-
-from src.common.config import ROOT
-from src.reid.transreid import TransReIDStep3
 
 
 def score(q_emb, g_emb, q_id, q_cam, g_id, g_cam, cross_only: bool = False) -> dict:
@@ -35,10 +31,19 @@ def score(q_emb, g_emb, q_id, q_cam, g_id, g_cam, cross_only: bool = False) -> d
 
 
 if __name__ == "__main__":
+    # Keep the shared scoring function independent of the model's dependencies.
+    import cv2
+    import pandas as pd
+    from src.common.config import ROOT
+    from src.reid.transreid import TransReIDStep3
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", required=True)
     ap.add_argument("--split", default="val", choices=["val", "test"])
+    ap.add_argument("--unlock-test", action="store_true", help="required for --split test (only once, at the end)")
     args = ap.parse_args()
+    if args.split == "test" and not args.unlock_test:
+        raise SystemExit("The ReID test split is locked; pass --unlock-test only once every choice is final.")
 
     df = pd.read_csv(ROOT / "outputs/reid_split/gt/crops.csv")
     df = df[df.split == args.split]

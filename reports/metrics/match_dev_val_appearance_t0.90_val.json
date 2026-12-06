@@ -1,0 +1,23 @@
+{
+ "IDF1": 0.9004,
+ "IDP": 0.9004,
+ "IDR": 0.9004,
+ "IDTP": 30473,
+ "IDFP": 3371,
+ "IDFN": 3371,
+ "gt_boxes": 33844,
+ "pred_boxes": 33844,
+ "singletons_IDF1": 0.8058,
+ "gt_tracks": 165,
+ "predicted_tracks": 165,
+ "missing_tracks": 0,
+ "gt_ids": 124,
+ "pred_ids": 139,
+ "gt_multicam_ids": 39,
+ "pred_multicam_ids": 26,
+ "gt_links": 40,
+ "pred_links": 26,
+ "correct_links": 22,
+ "link_precision": 0.8462,
+ "link_recall": 0.55
+}

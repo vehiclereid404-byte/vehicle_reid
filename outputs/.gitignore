@@ -1,2 +1,7 @@
 /eval_masks
 /reid
+/osnet_smoke
+/reid_split_validation
+/osnet_retrieval_preview
+/osnet_training_probe
+/osnet_training_check

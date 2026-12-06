@@ -1,0 +1,5 @@
+# Small local inference check; Python 3.12. No full training stack required.
+torch==2.15.0
+numpy==2.5.5
+pandas==2.3.3
+Pillow==12.3.0

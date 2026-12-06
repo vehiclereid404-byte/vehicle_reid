@@ -1,0 +1,4 @@
+# Data preparation and validation only; install after requirements-osnet-smoke.txt.
+PyYAML==6.0.4
+openpyxl==3.1.5
+opencv-python==5.1.0.95

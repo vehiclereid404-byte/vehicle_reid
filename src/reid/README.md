@@ -59,15 +59,68 @@ All results are on DagsHub, so you don't need to rerun anything to use them:
 dvc pull models/reid/transreid_s3.dvc outputs/reid.dvc data/interim/track_crops.dvc data/interim/track_gt_ids.dvc
 ```
 `data/interim/README.md` describes the crops and the gt-id table. To rerun: the videos are needed for step 3 only,
-and the tracker tracks in `../manual_tracking`.
+and the tracker tracks in `../manual_tracking`. These commands reproduce the committed test-window TransReID numbers;
+since Dec 6 the test window is locked in `reid_eval`, `osnet_eval` and `embed_tracks`, hence `--unlock-test`.
+`cut_track_crops` (test window by design) and `reid_track_eval` (scores whatever run it is given) have no lock.
 ```
-python -m src.evaluation.reid_eval --weights models/reid/transreid_s3/best.pt --split test        # crop score (check of the port)
+python -m src.evaluation.reid_eval --weights models/reid/transreid_s3/best.pt --split test --unlock-test   # crop score (check of the port)
 python -m src.reid.cut_track_crops                                               # crops, all cameras (~30 s)
-python -m src.reid.embed_tracks --weights models/reid/transreid_s3/best.pt                        # outputs/reid/transreid_s3_*/
+python -m src.reid.embed_tracks --weights models/reid/transreid_s3/best.pt --unlock-test          # outputs/reid/transreid_s3_*/
 python -m src.evaluation.reid_track_eval --run transreid_s3_gt
 python -m src.evaluation.assign_gt_ids --tracks botsort
 python -m src.evaluation.reid_track_eval --run transreid_s3_botsort --labels data/interim/track_gt_ids/botsort.csv
 ```
+
+## Dec 6: OSNet x0.25 track embeddings on the val window (branch `reid/osnet-cross-camera`, Mac CPU)
+
+Model: `models/reid/osnet/mac_epoch1_resume_01/best.pt`, the current OSNet baseline after one epoch
+(crop-level val mAP 0.638 / Rank-1 82.5%, see `docs/osnet_training.md`). Weights unchanged (SHA-256 checked before and after).
+No test data used.
+
+**How a track gets its embedding:** `cam` → gt `track_id` (`outputs/tracks/gt/<cam>.csv`) → up to 8 crops of that
+track, each a box at a 1-based frame → each crop embedded by OSNet (512-d, unit length) → mean over the track's crops →
+normalised to unit length again → one row of `outputs/reid/<run>/<cam>.npz` (`track_id`, `emb`).
+
+**Where the crops come from.** The reference path (`cut_track_crops.py`) cuts crops from the 4K videos, and only for the
+test window. The videos are not on this Mac and test stays locked, so the val window (frames 1–1350) uses the images that
+already exist in the ReID subset instead:
+
+| | `cut_track_crops` (reference) | `subset_track_crops` (used here) |
+|---|---|---|
+| Source | 4K video frames | existing ReID-subset JPGs (no copies made) |
+| Window | test 7201–9000 | val 1–1350 |
+| Crop rule | `img[int(y1):int(y2), int(x1):int(x2)]` | the same rule (subset crops sit on the gt box of the same cam/frame/track, size within 1 px, checked) |
+| Frames per track | `pick_frames`: 8 spread over the whole track, boxes ≥ 47×35 preferred | the same `pick_frames`, but only among frames that have a subset crop |
+| Index | `data/interim/track_crops/index.csv` | `data/interim/track_crops_subset/index.csv`, same schema |
+
+Only `path,cam,frame,track_id,w,h` of `crops.csv` are read to build the index; `global_id`, `vehicle_id` and `split`
+are not used as inputs. The val window holds no ReID training vehicle; every index crop is `val` or `excluded` (checked).
+
+| # | Step | Result |
+|---|---|---|
+| 1 | **Inputs.** `outputs/tracks/gt/<cam>.csv`: 165 gt tracks in the val window. 9,174 subset crops in the window, all files present, all on their gt box. | 160 tracks have crops. The subset covers part of each track's life: median 63% (cam02) to 92% (cam03) of the frame span, minimum 10%. |
+| 2 | **Index.** `python -m src.reid.subset_track_crops` → `index.csv` + `skipped.csv`. | 1,262 crops for 160 tracks (median 8 per track). 5 tracks skipped, none parked: cam02 57, cam03 93, cam04 62 end at the window edge (frame 1350); cam03 73 and 86 last 12 and 6 frames. Reason for all: no subset crop. |
+| 3 | **Embed.** `embed_tracks.py` now takes `--model` (built with `src.common.config.build`), `--index`, `--tracks`, `--batch`, `--device`, `--threads`, `--limit-tracks`, and reads images in chunks of 64. TransReID defaults unchanged. | 1,262 crops in 8 s, CPU, 2 threads, batch 4, peak 357 MiB → `outputs/reid/osnet_x025_e1_val_gt/` (cam01 38, cam02 34, cam03 45, cam04 43 tracks). |
+| 4 | **Check.** `check_track_embeddings.py`: schema, ids == index, finite, unit length, spot tracks' crops on their gt box, spot tracks recomputed from crops, save/load round trip. Small run first (`--limit-tracks 3`, 12 tracks), then all. | All checks pass on all cameras. Recomputed vs saved: max difference 0.0. Norm error ≤ 1.2e-7. `reports/metrics/reid_embed_check_osnet_x025_e1_val{check,}_gt.json`. |
+| 5 | **Score (gt labels for scoring only).** `reid_track_eval.py --run osnet_x025_e1_val_gt`. | 80 queries, 40 multi-camera vehicles: cross **mAP 0.889, Rank-1 83.8%, Rank-5 95.0%, Rank-10 100%**; contract-style 0.861 / 80.0%. `reports/metrics/reid_tracks_osnet_x025_e1_val_gt.json`. |
+
+Limits of these numbers:
+- Val window, not test: not comparable with TransReID's track score (0.947 on test). Both models need the same window and crops.
+- Subset crops cover part of each track, not the whole life as video cuts do; the subset may favour clear views.
+- 80 queries: one query = 1.25 Rank-1 points.
+- Only gt tracks. Tracker tracks (broken tracks, parked cars, false boxes) need crops cut from the videos.
+
+Run it (seconds, CPU):
+```
+python -m src.reid.subset_track_crops
+python -m src.reid.embed_tracks --model src.reid.osnet:OSNet --weights models/reid/osnet/mac_epoch1_resume_01/best.pt \
+    --index data/interim/track_crops_subset/index.csv --tracks gt --run osnet_x025_e1_val --batch 4 --device cpu --threads 2
+python -m src.reid.check_track_embeddings --run osnet_x025_e1_val_gt --index data/interim/track_crops_subset/index.csv \
+    --model src.reid.osnet:OSNet --weights models/reid/osnet/mac_epoch1_resume_01/best.pt --spot 3
+python -m src.evaluation.reid_track_eval --run osnet_x025_e1_val_gt
+```
+`data/interim/track_crops_subset/` and `outputs/reid/` are git-ignored and not in DVC yet; the index rebuilds in seconds.
+`outputs/reid/osnet_x025_e1_valcheck_gt/` is the 12-track small check, not an input for matching.
 
 ## Next
 - DVC: so far `dvc add` (checkpoint, `outputs/reid`, `data/interim/track_crops`, `track_gt_ids`). Turn these into a `reid` stage in
