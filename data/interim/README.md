@@ -10,6 +10,8 @@ Intermediate data that the pipeline makes from `data/raw`. Not in git: each fold
 | `calib/` | stage `calib` | `dvc.yaml` | Hailo int8 calibration lists |
 | `track_crops/` | `python -m src.reid.cut_track_crops` | `track_crops.dvc` | vehicle crops cut from the videos along the tracks (ReID input) |
 | `track_gt_ids/` | `python -m src.evaluation.assign_gt_ids` | `track_gt_ids.dvc` | gt identity of each predicted track (for scoring) |
+| `track_crops_val/` | `python -m src.reid.cut_track_crops --window val --tracks-run <run> ...` | not yet (rebuild with the videos) | val-window crops cut from the videos for a tracking run (now: 3 ByteTrack tracks of cam02, a check); see `docs/bytetrack_integration.md` |
+| `track_crops_val_bytetrack/` | `python -m src.reid.cut_track_crops --window val --tracks-run bytetrack_on_rfdetr_medium_1280_val ...` | not yet (rebuild with the videos) | all 320 ByteTrack val tracks, 4 cameras, 2,483 crops (32 MB); see `docs/bytetrack_integration.md` §5 |
 | `track_crops_subset/` | `python -m src.reid.subset_track_crops` | not yet (rebuilds in seconds) | val-window crop index for gt tracks, pointing at existing ReID-subset images (`index.csv`, same schema as `track_crops/`), and `skipped.csv`; see `src/reid/README.md` |
 
 ```

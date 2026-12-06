@@ -8,7 +8,9 @@ Checks, per camera:
 1. Schema (docs/pipeline_contract.md): exactly track_id (N,) integer, unique, and emb (N, D) float32.
 2. Track ids == the index's track ids of that camera (after the same --limit-tracks) (every track with crops has one embedding, no extra).
 3. Every embedding is finite and has length 1.
-4. ID chain: each index crop of the spot-checked tracks sits on the gt box with the same cam/frame/track_id.
+4. ID chain: each index crop of the spot-checked tracks sits on the box with the same cam/frame/track_id in
+   outputs/tracks/<tracks>/<cam>.csv (size equal, within 1 px, to the box cut as int() and clipped to the 3840x2160
+   image, the rule of cut_track_crops and of the ReID subset).
 5. Aggregation: the spot-checked tracks are recomputed from their crops (embed, mean, normalise) and compared.
 6. Save/load round trip through src.common.io gives identical arrays.
 Writes reports/metrics/reid_embed_check_<run>.json; exits non-zero if a check fails. Uses no identity labels.
@@ -64,14 +66,17 @@ if __name__ == "__main__":
              "finite": bool(np.isfinite(emb).all()),
              "max_norm_error": float(np.abs(norms - 1).max())}
 
-        # 4. ID chain for spot-checked tracks: index crop -> gt box with the same cam/frame/track_id.
+        # 4. ID chain for spot-checked tracks: index crop -> track box with the same cam/frame/track_id.
         spot = rng.choice(ids, size=min(args.spot, len(ids)), replace=False)
-        gt = pd.read_csv(ROOT / f"outputs/tracks/gt/{cam}.csv").drop_duplicates(["frame", "track_id"])
-        s = cam_ix[cam_ix.track_id.isin(spot)].merge(gt, on=["frame", "track_id"], how="left", suffixes=("", "_gt"))
+        tb = pd.read_csv(ROOT / f"outputs/tracks/{args.tracks}/{cam}.csv").drop_duplicates(["frame", "track_id"])
+        tb = tb.assign(w_box=np.minimum((tb.x + tb.w).astype(int), 3840) - np.maximum(tb.x.astype(int), 0),
+                       h_box=np.minimum((tb.y + tb.h).astype(int), 2160) - np.maximum(tb.y.astype(int), 0))
+        s = cam_ix[cam_ix.track_id.isin(spot)].merge(tb[["frame", "track_id", "w_box", "h_box"]],
+                                                       on=["frame", "track_id"], how="left")
         c["spot_tracks"] = [int(t) for t in spot]
         c["spot_crops"] = int(len(s))
-        c["spot_crops_on_gt_box"] = bool(s.x.notna().all()
-                                         and ((s.w - s.w_gt).abs() <= 1).all() and ((s.h - s.h_gt).abs() <= 1).all())
+        c["spot_crops_on_track_box"] = bool(s.w_box.notna().all() and ((s.w - s.w_box).abs() <= 1).all()
+                                            and ((s.h - s.h_box).abs() <= 1).all())
 
         # 5. Aggregation: recompute the spot tracks from their crops.
         sub = cam_ix[cam_ix.track_id.isin(spot)]
@@ -88,7 +93,7 @@ if __name__ == "__main__":
         c["roundtrip_identical"] = bool(np.array_equal(i2, ids) and np.array_equal(e2, emb))
 
         ok = (c["keys_ok"] and c["dtype_ok"] and c["shape_ok"] and c["ids_unique"] and c["ids_match_index"]
-              and c["finite"] and c["max_norm_error"] < NORM_TOL and c["spot_crops_on_gt_box"]
+              and c["finite"] and c["max_norm_error"] < NORM_TOL and c["spot_crops_on_track_box"]
               and c["spot_max_abs_diff"] < RECOMPUTE_TOL and c["roundtrip_identical"])
         c["ok"] = bool(ok)
         if not ok:

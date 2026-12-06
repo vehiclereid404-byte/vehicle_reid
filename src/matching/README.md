@@ -191,10 +191,10 @@ Global id numbering: 1..N over all tracks. Unlike gt, a predicted single-camera 
 
 **Test lock (all entry points of this work):** `src.matching.run` (inside `run()`, so callers such as
 `dev_sweep` are covered), `src.evaluation.mtmc_eval` (CLI and `load_gt`), `src.reid.embed_tracks` (refuses crops in
-the test window), `src.evaluation.reid_eval --split test`, `src.reid.osnet_eval --split test`: all need
-`--unlock-test`. `dev_sweep` and `subset_track_crops` accept val only; `travel_times` reads train only.
-Not locked (other owners, unchanged): `src.reid.cut_track_crops` (test window by design) and
-`src.evaluation.reid_track_eval` (scores whatever embedding run it is given).
+the test window), `src.evaluation.reid_eval --split test`, `src.reid.osnet_eval --split test`,
+`src.reid.cut_track_crops` (default window test): all need `--unlock-test`. `dev_sweep`, `subset_track_crops` and
+`src.tracking.import_xyxy` accept val only; `travel_times` reads train only.
+Not locked (other owner, unchanged): `src.evaluation.reid_track_eval` (scores whatever embedding run it is given).
 
 ## 4. Development results on val (thresholds chosen on val: not an independent evaluation)
 
@@ -232,7 +232,13 @@ Errors of the chosen run (`errors_explained.csv`, prepare's gt ids):
 
 See §0. All runs take seconds on CPU (sweep of 10 settings: 3 s, peak 380 MiB; scorer: 0.5 s, 140 MiB).
 
-## 6. From gt tracks to ByteTrack (next; not done)
+## 6. From gt tracks to ByteTrack (next; partly done)
+
+Update Dec 6: Carina's ByteTrack val tracks are imported in the contract format and a 3-track check
+(video crops → OSNet embeddings) passes. The full val run followed: all 320 ByteTrack tracks cut, embedded and
+matched with this matcher and the same settings (`outputs/matching/osnet_e1_time_t080_val_bytetrack_on_rfdetr_medium_1280/`:
+320 tracks → 273 global ids, 47 links). It is **not scored**; see `docs/bytetrack_integration.md` §5. Still open:
+predicted-box scoring, broken tracks, parked/false tracks.
 
 ByteTrack exists on branch `bytetrack` (Carina, Dec 5: tuned on val, MATCH 0.9, LOST 2 s; IDF1 0.814 val / 0.836 test
 on RF-DETR Medium 1280 boxes). That branch is a separate code base (no common history with `main`): it writes

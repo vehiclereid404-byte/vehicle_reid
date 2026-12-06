@@ -31,6 +31,7 @@ The task (from the project plan):
 | 3. Travel-time model | From the train part of the video: how long vehicles take between each pair of cameras. This gives an allowed time range per camera pair | ✅ done |
 | 4. Matching | Join tracks on different cameras when their fingerprints are similar enough **and** the travel time fits | ✅ done |
 | 5. Scoring | A new scorer for cross-camera IDF1, plus checks that it counts correctly | ✅ done (gt tracks) |
+| 6. ByteTrack tracks | Carina's ByteTrack (on RF-DETR) val tracks imported, crops cut from the videos, embedded and matched | ✅ runs on val; ⏳ not scored yet |
 
 ### How matching works
 
@@ -80,8 +81,9 @@ fair final numbers come from the test window, which we have not opened yet on pu
 
 - The ReID model trained for only 1 epoch on a CPU. A longer run, for example on Colab, would likely help, but
   needs a new run.
-- The crops for the val tracks are existing ReID dataset images, not new cuts from the videos (the videos are not on
-  this laptop). 160 of 165 tracks have images; the 5 without images stay alone and are still counted in the score.
+- For the gt tracks, the val crops are existing ReID dataset images, not new cuts from the videos. 160 of 165 tracks
+  have images; the 5 without images stay alone and are still counted in the score. (The ByteTrack tracks use crops
+  cut from the videos, see section 6.)
 - The val window is short (90 s), with only 40 true cross-camera pairs and no vehicle seen by 3–4 cameras. One pair
   more or less moves recall by about 2.5 points.
 - Matching is greedy (it takes the best pair first) and uses one threshold for all camera pairs.
@@ -110,15 +112,21 @@ fair final numbers come from the test window, which we have not opened yet on pu
 3. Before that, refit the travel-time ranges with the corrected vehicle ids (affects camera 2→4 and 4→1 only).
 
 **For integration (before the Dec 11 meeting):**
-4. **From the ByteTrack owner:** ByteTrack tracks in the shared format `outputs/tracks/bytetrack/<cam>.csv`
-   (`frame,track_id,x,y,w,h,score,cls`, frames from 1, 4K pixels), saved in DVC. The ByteTrack branch now writes
-   `frame,track_id,x1,y1,x2,y2`, so a small converter is needed.
-5. **Crops for ByteTrack tracks:** cut from the 4K videos with `src/reid/cut_track_crops.py`, by someone who has the
-   videos. We will add a window option and a ByteTrack entry to that script.
-6. **Scoring with predicted boxes:** the scorer must first pair predicted boxes with ground-truth boxes per frame
-   (overlap ≥ 50%) and apply the parked-car filter and masks. Not built yet.
-7. **Broken tracks:** a rule to join two pieces of one vehicle on the same camera (no time overlap, short gap, very
-   similar).
+
+Done on Dec 6 (details: `docs/bytetrack_integration.md`):
+- Carina's ByteTrack (on RF-DETR) val tracks were converted to the shared format with a small importer
+  (`src/tracking/import_xyxy.py`). The import checks passed: 4 cameras, 320 tracks, no duplicates, no row dropped.
+- 2,483 crops were cut from the 4 videos with `src/reid/cut_track_crops.py` (it now takes a window and any tracking
+  run) and embedded with the same OSNet. All checks pass.
+- The matcher ran unchanged on these tracks: 320 tracks became 273 vehicles (47 links). There is **no score yet**.
+
+Still open:
+4. **Scoring with predicted boxes:** the scorer must first pair predicted boxes with ground-truth boxes per frame
+   (overlap ≥ 50%) and apply the parked-car filter and masks. Not built yet; protocol to agree with data/evaluation.
+5. **Broken tracks:** a rule to join two pieces of one vehicle on the same camera (no time overlap, short gap, very
+   similar). 40 candidate pairs on ByteTrack val were blocked by the one-track-per-camera rule.
+6. **From Carina:** the run in DVC, confirmation of the box and frame conventions, and confidences if available.
+7. **Videos:** today they exist only inside `RoundaboutHD.zip`; decide on DVC or the shared drive.
 8. **Parked cars and false tracks** from the detector: check how they behave on val.
 
 ## 7. What we hand over
@@ -139,8 +147,9 @@ fair final numbers come from the test window, which we have not opened yet on pu
 | ReID / track fingerprints details | `src/reid/README.md` |
 | OSNet training on the laptop | `docs/osnet_training.md` (Colab: `docs/osnet_colab.md`) |
 | Short message to the team | `docs/team_update_matching_2026-12-06.md` |
+| ByteTrack tracks → ReID → matching (val) | `docs/bytetrack_integration.md` |
 | Scores | `reports/metrics/*.json`, `reports/matching_dev_sweep_val.csv` |
-| Code | `src/reid/`, `src/matching/`, `src/evaluation/mtmc_eval.py`, tests in `tests/` |
+| Code | `src/reid/`, `src/matching/`, `src/evaluation/mtmc_eval.py`, `src/tracking/import_xyxy.py`, tests in `tests/` |
 
 Not in git (too big, or generated): model weights, fingerprints and run folders. They stay local and can be shared
 through DVC.

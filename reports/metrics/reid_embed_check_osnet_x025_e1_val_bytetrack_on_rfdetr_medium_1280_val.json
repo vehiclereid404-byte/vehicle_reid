@@ -1,0 +1,33 @@
+{
+ "run": "osnet_x025_e1_val_bytetrack_on_rfdetr_medium_1280_val",
+ "index": "data/interim/track_crops_val/index.csv",
+ "cameras": {
+  "cam02": {
+   "tracks": 3,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    3,
+    1,
+    2
+   ],
+   "spot_crops": 24,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "1": 8,
+    "2": 8,
+    "3": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}

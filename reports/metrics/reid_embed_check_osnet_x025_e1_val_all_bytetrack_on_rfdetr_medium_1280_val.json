@@ -1,0 +1,127 @@
+{
+ "run": "osnet_x025_e1_val_all_bytetrack_on_rfdetr_medium_1280_val",
+ "index": "data/interim/track_crops_val_bytetrack/index.csv",
+ "cameras": {
+  "cam01": {
+   "tracks": 107,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 1.1920928955078125e-07,
+   "spot_tracks": [
+    79,
+    61,
+    32,
+    36,
+    104
+   ],
+   "spot_crops": 40,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "32": 8,
+    "36": 8,
+    "61": 8,
+    "79": 8,
+    "104": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam02": {
+   "tracks": 59,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 1.1920928955078125e-07,
+   "spot_tracks": [
+    54,
+    35,
+    45,
+    65,
+    44
+   ],
+   "spot_crops": 40,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "35": 8,
+    "44": 8,
+    "45": 8,
+    "54": 8,
+    "65": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam03": {
+   "tracks": 97,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 1.1920928955078125e-07,
+   "spot_tracks": [
+    73,
+    91,
+    27,
+    101,
+    57
+   ],
+   "spot_crops": 40,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "27": 8,
+    "57": 8,
+    "73": 8,
+    "91": 8,
+    "101": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam04": {
+   "tracks": 57,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    55,
+    56,
+    11,
+    62,
+    2
+   ],
+   "spot_crops": 40,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "2": 8,
+    "11": 8,
+    "55": 8,
+    "56": 8,
+    "62": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}

@@ -60,11 +60,11 @@ dvc pull models/reid/transreid_s3.dvc outputs/reid.dvc data/interim/track_crops.
 ```
 `data/interim/README.md` describes the crops and the gt-id table. To rerun: the videos are needed for step 3 only,
 and the tracker tracks in `../manual_tracking`. These commands reproduce the committed test-window TransReID numbers;
-since Dec 6 the test window is locked in `reid_eval`, `osnet_eval` and `embed_tracks`, hence `--unlock-test`.
-`cut_track_crops` (test window by design) and `reid_track_eval` (scores whatever run it is given) have no lock.
+since Dec 6 the test window is locked in `reid_eval`, `osnet_eval`, `embed_tracks` and `cut_track_crops`, hence
+`--unlock-test`. `reid_track_eval` (scores whatever run it is given) has no lock.
 ```
 python -m src.evaluation.reid_eval --weights models/reid/transreid_s3/best.pt --split test --unlock-test   # crop score (check of the port)
-python -m src.reid.cut_track_crops                                               # crops, all cameras (~30 s)
+python -m src.reid.cut_track_crops --unlock-test                                 # crops, all cameras (~30 s)
 python -m src.reid.embed_tracks --weights models/reid/transreid_s3/best.pt --unlock-test          # outputs/reid/transreid_s3_*/
 python -m src.evaluation.reid_track_eval --run transreid_s3_gt
 python -m src.evaluation.assign_gt_ids --tracks botsort
@@ -126,3 +126,13 @@ python -m src.evaluation.reid_track_eval --run osnet_x025_e1_val_gt
 - DVC: so far `dvc add` (checkpoint, `outputs/reid`, `data/interim/track_crops`, `track_gt_ids`). Turn these into a `reid` stage in
   `dvc.yaml` once tracking writes `outputs/tracks/<run>/`; set `params.yaml` `reid.model.class`.
 - Notebook parts 5 (SIE) and 6 (JPM); a second ReID model (OSNet or ResNet50-IBN) for the Hailo-8L.
+
+## Dec 6: ByteTrack (on RF-DETR) tracks, val window: small integration check
+
+ByteTrack val tracks imported in the contract format (`outputs/tracks/bytetrack_on_rfdetr_medium_1280_val/`), crops cut
+from the real cam02 video with the generalised `cut_track_crops` (`--window val --tracks-run ... --raw-dir ... --out
+data/interim/track_crops_val --limit-tracks 3`), embedded with the same OSNet checkpoint and checked
+(`check_track_embeddings` now checks crops against the boxes of the `--tracks` run). 3 tracks, all checks pass.
+Then the full val window: all 4 videos, 320 tracks, 2,483 crops in `data/interim/track_crops_val_bytetrack/`,
+embeddings `outputs/reid/osnet_x025_e1_val_all_bytetrack_on_rfdetr_medium_1280_val/`; all checks pass.
+Details, commands and what is still needed: `docs/bytetrack_integration.md`.

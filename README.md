@@ -3,6 +3,8 @@ vehicle_reid
 
 **Data:** how to get the data and use it for training → [`data/README.md`](data/README.md). Known dataset issues → [`reports/data_issues.md`](reports/data_issues.md).
 
+**ReID + cross-camera matching (OSNet, step 3):** plain-English summary and results → [`docs/reid_matching_summary.md`](docs/reid_matching_summary.md). ByteTrack (on RF-DETR) tracks run through ReID and matching on val → [`docs/bytetrack_integration.md`](docs/bytetrack_integration.md).
+
 
 
 Instructions
