@@ -1,0 +1,6 @@
+outs:
+- md5: 95b9c71a174ab6553115bf53bfb873ad.dir
+  size: 5672
+  nfiles: 2
+  hash: md5
+  path: greedy_on_labels

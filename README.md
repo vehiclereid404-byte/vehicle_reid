@@ -1,8 +1,8 @@
-# vehicle_reid: manual detection, tracking and ReID
+# vehicle_reid: manual detection, tracking, ReID and matching
 
 Following vehicles on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160, 15 fps, 10 minutes each.
-Built stage by stage, each one first as a simple working baseline. Detection, tracking and ReID are done; matching
-across cameras and trip counting come next. The progress report (`reports/project_progress_2026-12-04.pdf`, kept
+Built stage by stage, each one first as a simple working baseline. Detection, tracking, ReID and matching across
+cameras are done; trip counting comes next. The progress report (`reports/project_progress_2026-12-04.pdf`, kept
 locally) explains every step.
 
 ## Setup
@@ -39,6 +39,9 @@ analysis/               looking at the data and the results, one folder per stag
     look_at_tracks.py       how long cars stay in view, gaps, how much they move per frame
   reid/
     look_at_data.py         photos per car, cameras per car, photo sizes -> work/look_at_reid/
+  matching/
+    look_at_data.py         routes between the cameras, and travel times
+    choose_threshold.py     the matcher's score at every similarity threshold (val)
 detection/              the detector
   settings.py             paths, and which detector to use
   prepare_data.py         1. training data: pictures at half size, one class "vehicle" -> work/data/
@@ -62,12 +65,21 @@ reid/                   ReID: a fingerprint per vehicle photo, to recognise a ve
   evaluate.py             grades them: mAP, Rank-1
   log_to_mlflow.py        sends a finished run to MLflow
   check_evaluate.py       checks evaluate.py with fake fingerprints
+  fingerprint_tracks.py   one fingerprint per track, for matching -> runs/<run>/tracks/<tracks>/
   models/                 one file per ReID model: transreid.py
+matching/               joins the tracks of the 4 cameras into vehicles
+  settings.py             which tracks, which ReID run, which matcher
+  match.py                one vehicle ID per track -> runs/<run>/<split>.csv
+  evaluate.py             grades it: IDF1 over all cameras
+  check_evaluate.py       checks evaluate.py with perfect, no and wrong matching
+  matchers/               one file per matcher: greedy.py
 runs/                   trained models and results, one folder per run (DVC)
-  rfdetr_medium_1280/               the detector: model, predictions, boxes on every frame
-  botsort_on_rfdetr_medium_1280/    the tracker's output on the detector's boxes
-  transreid_imagenet/               ReID before training (ImageNet weights only): fingerprints
-  transreid_256/                    the trained ReID model, its metrics and fingerprints
+  rfdetr_medium_1280/                         the detector: model, predictions, boxes on every frame
+  botsort_on_rfdetr_medium_1280/              the tracker's output on the detector's boxes
+  transreid_imagenet/                         ReID before training (ImageNet weights only): fingerprints
+  transreid_256/                              the trained ReID model, its metrics, fingerprints of photos and tracks
+  greedy_on_labels/                           matching of the perfect tracks
+  greedy_on_botsort_on_rfdetr_medium_1280/    matching of our own tracks
 videos/                 the camera videos, copied from the shared drive (not saved)
 work/                   files the code makes (not saved)
 ```
@@ -94,6 +106,14 @@ python tracking/evaluate.py val test
 python reid/train.py                  (needs a GPU; about 3 hours)
 python reid/predict.py val test       (minutes on a GPU, hours on a laptop)
 python reid/evaluate.py val test
+```
+
+**Matching** (on the tracks in `TRACKS` of `matching/settings.py`; needs the videos, no GPU)
+```
+python reid/fingerprint_tracks.py labels val test                            (15–45 minutes per split on a laptop)
+python reid/fingerprint_tracks.py botsort_on_rfdetr_medium_1280 val test
+python matching/match.py val test
+python matching/evaluate.py val test
 ```
 
 Settings are chosen on val; test is scored once per model, at the end.
@@ -151,6 +171,19 @@ fingerprints(model, images, cams)    one fingerprint per photo (cams: 0-3 for ca
 To try another model: copy `models/transreid.py`, change the inside of the three functions, and in
 `reid/settings.py` set `MODEL` and a new `RUN` name.
 
+## Change the matcher
+
+Every file in `matching/matchers/` has the same function:
+
+```
+match(tracks, fingerprints)    tracks: cam, track_id, first and last frame; fingerprints: one row per track;
+                               out: one vehicle ID per track
+```
+
+To try another matcher: copy `matchers/greedy.py`, change the inside of `match`, and in `matching/settings.py` set
+`MATCHER`. `TRACKS` in the same file says which tracks are matched: `"labels"` (the perfect tracks from the answer key)
+or the name of a tracking run.
+
 ## Save and share
 
 New results go to DagsHub in this order (the data before the pointer to it):
@@ -207,6 +240,20 @@ On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of th
 
 TransReID (ViT-Base with camera embedding and jigsaw parts), the authors' VeRi-776 settings, 120 epochs. Val reached
 its level after 10–20 epochs. Test is harder than val: 76 vehicles instead of 40, and a gallery twice as big.
+
+**Matching** (greedy: tracks on neighbouring cameras, the second starting 20–65 s after the first ends, most similar
+pair first, similarity at least 0.70, chosen on val; IDF1 over all 4 cameras)
+
+| Tracks | Split | No matching | Matching | Vehicles (true / guessed) |
+|---|---|---|---|---|
+| labels (perfect tracks) | val | 0.806 | 0.975 | 124 / 124 |
+| labels (perfect tracks) | test | 0.718 | 0.967 | 151 / 155 |
+| botsort_on_rfdetr_medium_1280 | val | 0.660 | 0.776 | 124 / 287 |
+| botsort_on_rfdetr_medium_1280 | test | 0.608 | 0.787 | 151 / 306 |
+
+"No matching" = every track counted as its own vehicle. Our own tracks are graded like tracking: on the road, tracker
+boxes on other cars such as parked ones left out (with all boxes: val 0.451, test 0.462). Most of the gap to the perfect
+tracks comes from broken tracks (328 on val instead of 165): the matcher only joins tracks on neighbouring cameras.
 
 ## The data
 

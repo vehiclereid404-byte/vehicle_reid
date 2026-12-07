@@ -1,0 +1,6 @@
+outs:
+- md5: a004ecc8e478fca1719f8992fd09e74f.dir
+  size: 9909
+  nfiles: 2
+  hash: md5
+  path: greedy_on_botsort_on_rfdetr_medium_1280
