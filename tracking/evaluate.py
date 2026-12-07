@@ -105,11 +105,12 @@ def select(truth, tracks, others, cam, min_overlap=0.5):
 
 
 def main():
-    print("run:", RUN.name)
-    for split in sys.argv[1:] or ["val"]:
+    run = RUN.with_name(RUN.name + "_stitched") if "--stitched" in sys.argv else RUN
+    print("run:", run.name)
+    for split in [a for a in sys.argv[1:] if not a.startswith("--")] or ["val"]:
         counts = {"all boxes": {}, "on the road, other cars left out (main)": {}}
         for cam in CAMS:
-            truth, tracks = load_truth(cam, split), pd.read_csv(RUN / split / f"{cam}.csv")
+            truth, tracks = load_truth(cam, split), pd.read_csv(run / split / f"{cam}.csv")
             counts["all boxes"][cam] = count(truth, tracks)
             counts["on the road, other cars left out (main)"][cam] = count(
                 *select(truth, tracks, load_others(cam, split, truth), cam))

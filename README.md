@@ -37,6 +37,7 @@ analysis/               looking at the data and the results, one folder per stag
     choose_confidence.py    precision, recall and F1 at every confidence cut-off
   tracking/
     look_at_tracks.py       how long cars stay in view, gaps, how much they move per frame
+    track_breaks.py         where the tracker gives a car a new ID, and why -> work/track_breaks/
 detection/              the detector
   settings.py             paths, and which detector to use
   prepare_data.py         1. training data: pictures at half size, one class "vehicle" -> work/data/
@@ -52,6 +53,7 @@ tracking/               the tracker (follows each car within one camera)
   settings.py             which tracker, which boxes to track
   track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
   evaluate.py             grades the tracks: IDF1, MOTA, ID switches
+  stitch.py               joins the pieces of a car that was hidden for a moment -> runs/<run>_stitched/
   trackers/               one file per tracker: botsort.py
 runs/                   trained models and results, one folder per run (DVC)
   rfdetr_medium_1280/               the detector: model, predictions, boxes on every frame
@@ -75,6 +77,8 @@ python detection/predict_video.py val test    (needs a GPU and the videos)
 ```
 python tracking/track.py val test
 python tracking/evaluate.py val test
+python tracking/stitch.py val test
+python tracking/evaluate.py val test --stitched
 ```
 
 Settings are chosen on val; test is scored once per model, at the end.
@@ -162,8 +166,13 @@ other cars such as parked ones left out)
 |---|---|---|---|---|---|
 | botsort_on_rfdetr_medium_1280 | val | 0.808 | 0.854 | 74 | 165 |
 | botsort_on_rfdetr_medium_1280 | test | 0.823 | 0.858 | 94 | 239 |
+| botsort_on_rfdetr_medium_1280 + stitch.py | val | 0.876 | 0.855 | 30 | 165 |
+| botsort_on_rfdetr_medium_1280 + stitch.py | test | 0.882 | 0.859 | 38 | 239 |
 
 On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of the drop comes from detector mistakes.
+
+Stitching joins the pieces of a car that is hidden behind the monument for a moment: a track that ends is joined to
+one that starts at most 30 frames later, within 4 box widths of where it would be. Settings chosen on val.
 
 ## The data
 
