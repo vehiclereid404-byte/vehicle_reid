@@ -26,7 +26,7 @@ detection/              the detector
   evaluate.py             4. grades them: mAP@0.5, precision, recall
   check_evaluate.py       checks evaluate.py with fake boxes
   make_transfer.py        packs code + training data for another computer -> transfer.zip
-  detectors/              one file per detector: rfdetr.py
+  detectors/              one file per detector: rfdetr.py, yolov9.py
 runs/                   trained models, one folder per run (DVC)
 work/                   files the code makes (not saved)
 ```
@@ -69,8 +69,11 @@ Nothing else changes: preparing the data, predicting and grading work the same f
 |---|---|---|---|---|
 | rfdetr_medium_1280 | val | 0.978 | 0.929 | 0.957 |
 | rfdetr_medium_1280 | test | 0.982 | 0.930 | 0.968 |
+| yolov9c_1280 | val | 0.970 | 0.941 | 0.944 |
+| yolov9c_1280 | test | 0.984 | 0.963 | 0.951 |
 
-All cars (parked included): val 0.967, test 0.977. Each model is tested once, after all choices are made on val.
+All cars (parked included): rfdetr_medium_1280 — val 0.967, test 0.977; yolov9c_1280 — val 0.958, test 0.977.
+Each model is tested once, after all choices are made on val.
 
 ## The data
 
