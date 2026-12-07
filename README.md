@@ -2,7 +2,7 @@
 
 Following vehicles on the RoundaboutHD dataset: 4 roundabout cameras, 3840×2160, 15 fps, 10 minutes each.
 Built stage by stage, each one first as a simple working baseline. Detection, tracking, ReID and matching across
-cameras are done; trip counting comes next. The progress report (`reports/project_progress_2026-12-04.pdf`, kept
+cameras are done; trip counting comes next. The progress report (`reports/project_progress_2026-12-07.pdf`, kept
 locally) explains every step.
 
 ## Setup
