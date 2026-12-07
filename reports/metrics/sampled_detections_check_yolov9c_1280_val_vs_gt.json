@@ -1,0 +1,285 @@
+{
+ "source": "data/external/abhi_yolov9_2026-12-07/yolov9c_1280_val/val.csv",
+ "tracks": "gt",
+ "window": [
+  1,
+  1350
+ ],
+ "min_score": 0.5,
+ "columns_ok": true,
+ "rows": 17563,
+ "cams": {
+  "cam01": {
+   "rows": 5666,
+   "frames": 135,
+   "frame_min": 1,
+   "frame_max": 1341,
+   "frame_steps": [
+    10
+   ],
+   "frames_outside_window": 0,
+   "duplicate_rows": 0,
+   "non_finite": 0,
+   "w_or_h_not_positive": 0,
+   "outside_image": 0,
+   "score_range": [
+    0.0010013215942308,
+    0.9668729305267334
+   ],
+   "rows_score_ge_min": 2373,
+   "agreement_by_frame_offset": {
+    "-2": {
+     "pairs": 659,
+     "det_boxes": 2373,
+     "track_boxes": 855,
+     "share_of_track_boxes": 0.7708,
+     "share_of_det_boxes": 0.2777,
+     "median_iou": 0.7521,
+     "mean_iou": 0.7365
+    },
+    "-1": {
+     "pairs": 734,
+     "det_boxes": 2373,
+     "track_boxes": 858,
+     "share_of_track_boxes": 0.8555,
+     "share_of_det_boxes": 0.3093,
+     "median_iou": 0.8473,
+     "mean_iou": 0.8203
+    },
+    "0": {
+     "pairs": 744,
+     "det_boxes": 2373,
+     "track_boxes": 860,
+     "share_of_track_boxes": 0.8651,
+     "share_of_det_boxes": 0.3135,
+     "median_iou": 0.9457,
+     "mean_iou": 0.9236
+    },
+    "1": {
+     "pairs": 739,
+     "det_boxes": 2373,
+     "track_boxes": 859,
+     "share_of_track_boxes": 0.8603,
+     "share_of_det_boxes": 0.3114,
+     "median_iou": 0.8333,
+     "mean_iou": 0.8172
+    },
+    "2": {
+     "pairs": 670,
+     "det_boxes": 2373,
+     "track_boxes": 859,
+     "share_of_track_boxes": 0.78,
+     "share_of_det_boxes": 0.2823,
+     "median_iou": 0.7438,
+     "mean_iou": 0.7293
+    }
+   },
+   "best_offset": 0
+  },
+  "cam02": {
+   "rows": 4637,
+   "frames": 135,
+   "frame_min": 1,
+   "frame_max": 1341,
+   "frame_steps": [
+    10
+   ],
+   "frames_outside_window": 0,
+   "duplicate_rows": 0,
+   "non_finite": 0,
+   "w_or_h_not_positive": 0,
+   "outside_image": 0,
+   "score_range": [
+    0.0010003210045397,
+    0.9689626097679138
+   ],
+   "rows_score_ge_min": 1979,
+   "agreement_by_frame_offset": {
+    "-2": {
+     "pairs": 545,
+     "det_boxes": 1979,
+     "track_boxes": 646,
+     "share_of_track_boxes": 0.8437,
+     "share_of_det_boxes": 0.2754,
+     "median_iou": 0.6888,
+     "mean_iou": 0.6959
+    },
+    "-1": {
+     "pairs": 606,
+     "det_boxes": 1979,
+     "track_boxes": 646,
+     "share_of_track_boxes": 0.9381,
+     "share_of_det_boxes": 0.3062,
+     "median_iou": 0.8153,
+     "mean_iou": 0.8069
+    },
+    "0": {
+     "pairs": 619,
+     "det_boxes": 1979,
+     "track_boxes": 654,
+     "share_of_track_boxes": 0.9465,
+     "share_of_det_boxes": 0.3128,
+     "median_iou": 0.9475,
+     "mean_iou": 0.9375
+    },
+    "1": {
+     "pairs": 618,
+     "det_boxes": 1979,
+     "track_boxes": 658,
+     "share_of_track_boxes": 0.9392,
+     "share_of_det_boxes": 0.3123,
+     "median_iou": 0.8067,
+     "mean_iou": 0.8036
+    },
+    "2": {
+     "pairs": 574,
+     "det_boxes": 1979,
+     "track_boxes": 661,
+     "share_of_track_boxes": 0.8684,
+     "share_of_det_boxes": 0.29,
+     "median_iou": 0.6736,
+     "mean_iou": 0.6853
+    }
+   },
+   "best_offset": 0
+  },
+  "cam03": {
+   "rows": 4310,
+   "frames": 135,
+   "frame_min": 1,
+   "frame_max": 1341,
+   "frame_steps": [
+    10
+   ],
+   "frames_outside_window": 0,
+   "duplicate_rows": 0,
+   "non_finite": 0,
+   "w_or_h_not_positive": 0,
+   "outside_image": 0,
+   "score_range": [
+    0.0010033953003585,
+    0.9681227207183838
+   ],
+   "rows_score_ge_min": 2453,
+   "agreement_by_frame_offset": {
+    "-2": {
+     "pairs": 817,
+     "det_boxes": 2453,
+     "track_boxes": 947,
+     "share_of_track_boxes": 0.8627,
+     "share_of_det_boxes": 0.3331,
+     "median_iou": 0.7133,
+     "mean_iou": 0.7207
+    },
+    "-1": {
+     "pairs": 917,
+     "det_boxes": 2453,
+     "track_boxes": 944,
+     "share_of_track_boxes": 0.9714,
+     "share_of_det_boxes": 0.3738,
+     "median_iou": 0.8249,
+     "mean_iou": 0.8147
+    },
+    "0": {
+     "pairs": 925,
+     "det_boxes": 2453,
+     "track_boxes": 948,
+     "share_of_track_boxes": 0.9757,
+     "share_of_det_boxes": 0.3771,
+     "median_iou": 0.9594,
+     "mean_iou": 0.9463
+    },
+    "1": {
+     "pairs": 921,
+     "det_boxes": 2453,
+     "track_boxes": 947,
+     "share_of_track_boxes": 0.9725,
+     "share_of_det_boxes": 0.3755,
+     "median_iou": 0.8359,
+     "mean_iou": 0.8207
+    },
+    "2": {
+     "pairs": 827,
+     "det_boxes": 2453,
+     "track_boxes": 950,
+     "share_of_track_boxes": 0.8705,
+     "share_of_det_boxes": 0.3371,
+     "median_iou": 0.7217,
+     "mean_iou": 0.726
+    }
+   },
+   "best_offset": 0
+  },
+  "cam04": {
+   "rows": 2950,
+   "frames": 135,
+   "frame_min": 1,
+   "frame_max": 1341,
+   "frame_steps": [
+    10
+   ],
+   "frames_outside_window": 0,
+   "duplicate_rows": 0,
+   "non_finite": 0,
+   "w_or_h_not_positive": 0,
+   "outside_image": 0,
+   "score_range": [
+    0.0010016656015068,
+    0.968575656414032
+   ],
+   "rows_score_ge_min": 1436,
+   "agreement_by_frame_offset": {
+    "-2": {
+     "pairs": 835,
+     "det_boxes": 1436,
+     "track_boxes": 914,
+     "share_of_track_boxes": 0.9136,
+     "share_of_det_boxes": 0.5815,
+     "median_iou": 0.7269,
+     "mean_iou": 0.7236
+    },
+    "-1": {
+     "pairs": 890,
+     "det_boxes": 1436,
+     "track_boxes": 914,
+     "share_of_track_boxes": 0.9737,
+     "share_of_det_boxes": 0.6198,
+     "median_iou": 0.8344,
+     "mean_iou": 0.8246
+    },
+    "0": {
+     "pairs": 902,
+     "det_boxes": 1436,
+     "track_boxes": 918,
+     "share_of_track_boxes": 0.9826,
+     "share_of_det_boxes": 0.6281,
+     "median_iou": 0.9515,
+     "mean_iou": 0.9355
+    },
+    "1": {
+     "pairs": 898,
+     "det_boxes": 1436,
+     "track_boxes": 921,
+     "share_of_track_boxes": 0.975,
+     "share_of_det_boxes": 0.6253,
+     "median_iou": 0.8393,
+     "mean_iou": 0.8304
+    },
+    "2": {
+     "pairs": 860,
+     "det_boxes": 1436,
+     "track_boxes": 923,
+     "share_of_track_boxes": 0.9317,
+     "share_of_det_boxes": 0.5989,
+     "median_iou": 0.7213,
+     "mean_iou": 0.7198
+    }
+   },
+   "best_offset": 0
+  }
+ },
+ "unparsed_image_names": 0,
+ "all_box_values_finite": true,
+ "format_ok": true,
+ "same_frame_numbering": true
+}

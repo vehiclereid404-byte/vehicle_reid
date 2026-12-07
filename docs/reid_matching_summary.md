@@ -31,7 +31,7 @@ The task (from the project plan):
 | 3. Travel-time model | From the train part of the video: how long vehicles take between each pair of cameras. This gives an allowed time range per camera pair | ✅ done |
 | 4. Matching | Join tracks on different cameras when their fingerprints are similar enough **and** the travel time fits | ✅ done |
 | 5. Scoring | A new scorer for cross-camera IDF1, plus checks that it counts correctly | ✅ done (gt tracks) |
-| 6. ByteTrack tracks | Carina's ByteTrack (on RF-DETR) val tracks imported, crops cut from the videos, embedded and matched | ✅ runs on val; ⏳ not scored yet |
+| 6. ByteTrack tracks | ByteTrack val tracks on RF-DETR and on YOLOv9 boxes imported, crops cut from the videos, embedded and matched | ✅ runs on val; ⏳ not scored yet |
 
 ### How matching works
 
@@ -119,6 +119,11 @@ Done on Dec 6 (details: `docs/bytetrack_integration.md`):
 - 2,483 crops were cut from the 4 videos with `src/reid/cut_track_crops.py` (it now takes a window and any tracking
   run) and embedded with the same OSNet. All checks pass.
 - The matcher ran unchanged on these tracks: 320 tracks became 273 vehicles (47 links). There is **no score yet**.
+
+Dec 7, YOLOv9 (Abhi): the per-frame val detections arrived and were checked: all 1,350 frames, the same frame
+numbering and 4K pixels as our tracks. Carina's ByteTrack, with her settings unchanged, was run on them for the
+check, and still needs her confirmation. The resulting 295 tracks went through crops → OSNet → matching unchanged:
+254 vehicles, 41 links, not scored yet (`docs/bytetrack_integration.md` §6b).
 
 Still open:
 4. **Scoring with predicted boxes:** the scorer must first pair predicted boxes with ground-truth boxes per frame

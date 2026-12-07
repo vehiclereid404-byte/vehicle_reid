@@ -12,7 +12,7 @@ the score, the threshold choice on val (development), and the error analysis.
 
 | Item | Value |
 |---|---|
-| Code | branch `reid/osnet-cross-camera`, on top of commit `382feea`, **uncommitted** working tree (files listed in §7) |
+| Code | branch `reid/osnet-cross-camera`, commit `256c823` (files listed in §7) |
 | ReID checkpoint | `models/reid/osnet/mac_epoch1_resume_01/best.pt`, sha256 `84c72d8205ab232ff8dbea7179f17b8271b359ab053205c10b9169a5f566c09a` (OSNet x0.25, 1 epoch, input 256×128 w×h, 512-d; `docs/osnet_training.md`) |
 | Split / window | `params.yaml` `det_split.windows`: prior fitted on **train 1801–6750**, matching and score on **val 1–1350**; test 7201–9000 untouched (locked) |
 | Tracks | gt tracks `outputs/tracks/gt/<cam>.csv` (165 tracks with a row in val), cut at the window edges |
@@ -238,7 +238,9 @@ Update Dec 6: Carina's ByteTrack val tracks are imported in the contract format 
 (video crops → OSNet embeddings) passes. The full val run followed: all 320 ByteTrack tracks cut, embedded and
 matched with this matcher and the same settings (`outputs/matching/osnet_e1_time_t080_val_bytetrack_on_rfdetr_medium_1280/`:
 320 tracks → 273 global ids, 47 links). It is **not scored**; see `docs/bytetrack_integration.md` §5. Still open:
-predicted-box scoring, broken tracks, parked/false tracks.
+predicted-box scoring, broken tracks, parked/false tracks. Dec 7: the same for ByteTrack on YOLOv9 every-frame
+detections (`outputs/matching/osnet_e1_time_t080_val_bytetrack_on_yolov9c_1280/`: 295 tracks → 254 global ids,
+41 links; not scored), see `docs/bytetrack_integration.md` §6b.
 
 ByteTrack exists on branch `bytetrack` (Carina, Dec 5: tuned on val, MATCH 0.9, LOST 2 s; IDF1 0.814 val / 0.836 test
 on RF-DETR Medium 1280 boxes). That branch is a separate code base (no common history with `main`): it writes

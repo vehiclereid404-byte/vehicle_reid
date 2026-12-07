@@ -1,9 +1,15 @@
-# ByteTrack (on RF-DETR) → OSNet → matching: integration check (Dec 6, 2026)
+# ByteTrack → OSNet → matching: integration check (Dec 6–7, 2026)
 
-Status: **the parts connect, end to end on val.** Carina's ByteTrack val tracks are imported in the shared format,
-crops are cut from the real videos, the current OSNet embeds them, and the matcher turns them into `global_ids.csv`.
+Status: **the parts connect, end to end on val, for two track runs:**
+- ByteTrack on RF-DETR (Carina's run): §1–§5;
+- ByteTrack on YOLOv9 every-frame detections (Abhi's boxes, Carina's tracker): §6b.
+
+Neither is scored yet (§7).
+
+Carina's ByteTrack val tracks are imported in the shared format, crops are cut from the real videos, the current
+OSNet embeds them, and the matcher turns them into `global_ids.csv`.
 First checked on 3 tracks of cam02 (§4), then run on all 320 val tracks of the 4 cameras (§5). The result is
-**not scored** yet: there is no agreed IDF1 for predicted tracks (§6).
+**not scored** yet: there is no agreed IDF1 for predicted tracks (§7).
 
 These tracks are **ByteTrack on RF-DETR Medium 1280 boxes**, not on YOLOv9. YOLOv9 tracks (Abhi) come later and go
 through exactly the same steps.
@@ -127,7 +133,7 @@ ranges from train) and `score=False`.
   - 40 because the other camera already had a track in the group. Many of these may be broken tracks of one
     vehicle.
 - **A visual look, not a metric:** of the 16 weakest accepted pairs, at least 2 join clearly different vehicles,
-  and a few cannot be judged from one crop. The gt baseline also had 6 wrong of 41 links. A real number needs §6.
+  and a few cannot be judged from one crop. The gt baseline also had 6 wrong of 41 links. A real number needs §7.
 
 Commands (after the import in §4):
 ```
@@ -146,7 +152,134 @@ print(run('osnet_e1_time_t080_val_bytetrack_on_rfdetr_medium_1280', {'class': p[
 'bytetrack_on_rfdetr_medium_1280_val', 'osnet_x025_e1_val_all_bytetrack_on_rfdetr_medium_1280_val', 'val', score=False)[0])"
 ```
 
-## 6. Still needed
+## 6. YOLOv9 files from Abhi (Dec 7, morning): sampled frames only
+
+*Superseded by §6b: per-frame detections arrived later the same day. Kept as the record of the format and frame checks.*
+
+What arrived, in `data/external/abhi_yolov9_2026-12-07/` (git-ignored; sizes and sha256 in `receipt.json`,
+both checked):
+- `vehicle_reid_yolov9.ipynb`: the Colab notebook. It was read as a document and not run. It trains YOLOv9c at
+  1280 on branch `manual_detection` (Ultralytics, T4 GPU, up to 50 epochs, patience 10). Then `predict.py` writes
+  predictions for the detection dataset images.
+- `yolov9c_1280_run.zip`: weights (`best.pt`, `last.pt`), training plots, and `predictions/{train,val,test}.csv`.
+  **Only `val.csv` was extracted**, to `yolov9c_1280_val/val.csv` (read-only). `test.csv` was not opened, and test
+  metrics were not read.
+
+**Format of `val.csv`:** `image,x1,y1,x2,y2,score` with `image = <cam>_<frame:06d>.jpg`.
+- Boxes are in full-frame 4K pixels.
+- `score` is the real detector confidence. Boxes go down to 0.001, because mAP needs them; the detection branch
+  uses 0.5 as its working threshold.
+- 17,563 boxes.
+- **There are no track ids**, and only the sampled frames 1, 11, 21, …, 1341 are covered: 135 per camera (the
+  detection dataset images).
+
+**Why this cannot go into ReID / matching yet.** ReID and matching need tracks: one id per vehicle over consecutive
+frames. YOLO boxes on every 10th frame are not tracks.
+- Running ByteTrack on 1.5 fps input would not be the tuned tracker.
+- The missing frames are not "frames without vehicles", and filling them by interpolation would invent boxes.
+- So nothing was converted, tracked or interpolated.
+
+**What was checked:** `src/tracking/check_sampled_detections.py`. It is an integration check, not a detector score.
+- **Format: all pass.**
+  - 4 cameras, frames 1–1341 in steps of 10, all inside the val window;
+  - no duplicates, all coordinates finite;
+  - positive sizes; no box outside the 3840 × 2160 image.
+- **Same frame numbering and pixels as our tracks: yes.** YOLO boxes with score ≥ 0.5 were paired one to one
+  (IoU ≥ 0.5) with the ByteTrack/RF-DETR boxes and with the gt boxes at the same frame, and at offsets −2..+2.
+  - The box fit peaks at offset 0 on every camera.
+  - Mean IoU at offset 0 vs ±1: against ByteTrack 0.91–0.93 vs 0.86–0.90; against gt 0.92–0.95 vs 0.80–0.83.
+  - So frames are 1-based and boxes are 4K pixels, the same as the contract. gt was used only for this convention
+    check.
+- On the sampled frames, 87–91% of the ByteTrack boxes have a YOLO partner and 94–99% of the YOLO boxes (score ≥ 0.5)
+  have a ByteTrack partner. This describes agreement between two detectors, not accuracy.
+
+Reports: `reports/metrics/sampled_detections_check_yolov9c_1280_val_vs_bytetrack_on_rfdetr_medium_1280_val.json` and
+`..._vs_gt.json`. Command:
+```
+python -m src.tracking.check_sampled_detections --src data/external/abhi_yolov9_2026-12-07/yolov9c_1280_val/val.csv \
+    --tracks bytetrack_on_rfdetr_medium_1280_val --name sampled_detections_check_yolov9c_1280_val_vs_bytetrack_on_rfdetr_medium_1280_val
+```
+
+**To use YOLOv9 in the pipeline:**
+1. YOLOv9 inference on **every frame** of the val window, 1–1350, all 4 cameras, on a GPU. The weights are in the
+   zip. Output: `image,x1,y1,x2,y2,score` as now, or `frame,x1,y1,x2,y2,score` per camera.
+2. ByteTrack on those boxes (Carina), written as `frame,track_id,x1,y1,x2,y2`, the same as the RF-DETR run.
+3. Then our steps run unchanged: import, crops, embeddings, matching. That takes minutes on the laptop (§5).
+
+## 6b. ByteTrack on YOLOv9 every-frame detections (Dec 7, afternoon): connected
+
+**Detections from Abhi.** In `data/external/abhi_yolov9_2026-12-07/`, with sizes and sha256 in
+`every_frame_receipt.json`; both checked.
+- `every_frame_yolov9c_1280_val.zip` holds val only. `every_frame_yolov9c_1280.zip` also holds test.
+- The 4 val CSVs are byte-identical in the two zips, checked by streaming them, without extracting the test entries.
+- Only the val-only zip was extracted, to `yolov9c_1280_every_frame_val/` (read-only). Test was not read.
+
+Format: `frame,x1,y1,x2,y2,score`, one CSV per camera. This is exactly the input of Carina's `tracking/track.py`
+(`runs/<boxes>/every_frame/<split>/<cam>.csv`).
+
+| Check | Result |
+|---|---|
+| Frames | 1–1350 on all 4 cameras, none missing |
+| Rows (score ≥ 0.5) | cam01 32,486 (23,835), cam02 25,722 (19,787), cam03 28,002 (24,679), cam04 16,315 (14,314) |
+| Duplicates, non-finite values, w/h ≤ 0, boxes outside 3840 × 2160 | 0 |
+| Score | 0.1–0.98: real detector confidences; the low boxes are the ones ByteTrack's second matching step uses |
+| Same as the sampled `val.csv` on its 135 frames (score ≥ 0.5) | 99.6–99.8% of boxes paired, mean IoU 0.99 |
+
+**Tracking.** Carina's tracker was run on these boxes by Person 3 for the integration check, with Carina's tuned
+settings unchanged. It still needs Carina's confirmation or her own re-run.
+- Code: `origin/bytetrack` commit `aef1d3d`, copied with `git archive` into a temporary folder. Her branch was not
+  changed.
+- The only change was `tracking/settings.py` `BOXES = "yolov9c_1280"`, the same switch the detection notebook makes.
+  `track.py` and `trackers/bytetrack.py` were unchanged, checked by sha256.
+- Settings: MATCH 0.9, LOST 2 s, HIGH 0.5, LOW 0.1, NEW_TRACK 0.6.
+- The split file in the temporary folder had **only the val row** (`val,1,1350`).
+- Environment: a temporary venv with numpy, pandas and scipy (the project venv has no scipy). CPU, 9 s, 151 MB peak.
+- A second run gave byte-identical CSVs.
+- Raw output, read-only, with `provenance.json`: `data/external/bytetrack_on_yolov9c_1280/val/cam01..04.csv`
+  (`frame,track_id,x1,y1,x2,y2`, the same format as the RF-DETR run).
+
+**Our steps, unchanged code and checkpoint.** Each step ran as its own process on the CPU (2 threads, batch 4),
+peak < 400 MB, no swap. Every output has a new name; nothing was overwritten.
+
+| Step | Output | Result |
+|---|---|---|
+| Import (`import_xyxy`) | `outputs/tracks/bytetrack_on_yolov9c_1280_val/` + `import_report.json` | 104 / 48 / 91 / 52 tracks (295); frames 1–1350; 0 errors; round trips OK; boxes past the left/right edge counted, kept (1,364 / 117 / 235 / 149 rows) |
+| Crops | `data/interim/track_crops_val_yolo_bytetrack/` | 2,293 crops for all 295 tracks; all on their box |
+| Embeddings | `outputs/reid/osnet_x025_e1_val_all_bytetrack_on_yolov9c_1280_val/` | 295 × 512, 19 s; `reports/metrics/reid_embed_check_..._bytetrack_on_yolov9c_1280_val.json` all pass |
+| Matching (not scored) | `outputs/matching/osnet_e1_time_t080_val_bytetrack_on_yolov9c_1280/` | 295 tracks → 254 global ids |
+
+The three runs side by side. These are descriptions, not quality scores:
+
+| | ByteTrack on YOLOv9 | ByteTrack on RF-DETR | gt tracks |
+|---|---|---|---|
+| Tracks (cam01 / 02 / 03 / 04) | 104 / 48 / 91 / 52 | 107 / 59 / 97 / 57 | 38 / 35 / 48 / 44 |
+| Tracks → global ids | 295 → 254 | 320 → 273 | 165 → 124 |
+| Linked pairs (cam01–02 / 02–03 / 03–04) | 41 (16 / 6 / 19) | 47 (20 / 6 / 21) | 41 (14 / 9 / 18) |
+| Blocked by "one track per camera" | 35 | 40 | – |
+
+- **A visual look, not a metric:** of the 16 weakest accepted pairs, at least 3 join different vehicles (a pickup
+  with a van, a sedan with an SUV, a red SUV with a sedan); the rest look right.
+- Both predicted runs still have about twice as many tracks as gt. Parked cars, broken tracks and false tracks
+  account for this; the parked-car filter and a scorer are needed to say more.
+
+Commands (after the tracker run):
+```
+python -m src.tracking.import_xyxy --src data/external/bytetrack_on_yolov9c_1280/val \
+    --run bytetrack_on_yolov9c_1280_val --window val
+python -m src.reid.cut_track_crops cam01 --window val --tracks-run bytetrack_on_yolov9c_1280_val \
+    --raw-dir data/external/RoundaboutHD_videos/RoundaboutHD --out data/interim/track_crops_val_yolo_bytetrack
+#   ... the same for cam02, cam03, cam04, one process each
+python -m src.reid.embed_tracks --model src.reid.osnet:OSNet --weights models/reid/osnet/mac_epoch1_resume_01/best.pt \
+    --index data/interim/track_crops_val_yolo_bytetrack/index.csv --run osnet_x025_e1_val_all \
+    --tracks bytetrack_on_yolov9c_1280_val --batch 4 --device cpu --threads 2
+python -m src.reid.check_track_embeddings --run osnet_x025_e1_val_all_bytetrack_on_yolov9c_1280_val \
+    --index data/interim/track_crops_val_yolo_bytetrack/index.csv --tracks bytetrack_on_yolov9c_1280_val \
+    --model src.reid.osnet:OSNet --weights models/reid/osnet/mac_epoch1_resume_01/best.pt --spot 5 --threads 2
+# matching: as in §5, with 'bytetrack_on_yolov9c_1280_val', 'osnet_x025_e1_val_all_bytetrack_on_yolov9c_1280_val'
+# and the run name 'osnet_e1_time_t080_val_bytetrack_on_yolov9c_1280'
+```
+
+## 7. Still needed
 
 **Not built yet: scoring predicted tracks.** `src/evaluation/mtmc_eval.py` is for gt tracks only and refuses tracks
 that are not gt tracks. It is not used on these tracks, and no IDF1 is reported for them. A protocol to agree with
@@ -165,7 +298,11 @@ camera per vehicle, so we need a same-camera joining rule (no time overlap, shor
   - confirm that boxes are full-frame 4K pixels with 1-based frames, and that track ids restart per split;
   - send the detector confidence per box, if ByteTrack keeps it;
   - put the run in DVC, and keep the test CSVs for the final run only.
-- **Abhi (YOLOv9):** detections or tracks in the same contract format. They go through the same importer, cutter and
-  embedding steps.
+- **Abhi (YOLOv9):** ✅ per-frame val detections received and checked (§6b). Please send the exact command or
+  notebook cell used for every-frame inference, so the run can be reproduced. Keep the test detections for the final
+  run only.
+- **Carina, for YOLOv9:** please confirm the tracker run in §6b (her code, unchanged settings), or re-run it with
+  `BOXES = "yolov9c_1280"` and compare. The 4 CSV sha256 values are in
+  `data/external/bytetrack_on_yolov9c_1280/provenance.json` and in the files themselves. Then put the run in DVC.
 - **Data/evaluation:** agree on the predicted-box IDF1 protocol above. Also decide whether the 4 videos should be in
   DVC or on the shared drive: today they exist only inside `RoundaboutHD.zip`.
