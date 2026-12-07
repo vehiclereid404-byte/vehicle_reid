@@ -1,0 +1,103 @@
+{
+ "run": "osnet_x025_colab_e20_val_gt",
+ "index": "data/interim/track_crops_subset/index.csv",
+ "cameras": {
+  "cam01": {
+   "tracks": 38,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    81,
+    67
+   ],
+   "spot_crops": 16,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "67": 8,
+    "81": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam02": {
+   "tracks": 34,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    22,
+    17
+   ],
+   "spot_crops": 16,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "17": 8,
+    "22": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam03": {
+   "tracks": 45,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    1,
+    7
+   ],
+   "spot_crops": 11,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "1": 8,
+    "7": 3
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  },
+  "cam04": {
+   "tracks": 43,
+   "dim": 512,
+   "keys_ok": true,
+   "dtype_ok": true,
+   "shape_ok": true,
+   "ids_unique": true,
+   "ids_match_index": true,
+   "finite": true,
+   "max_norm_error": 5.960464477539063e-08,
+   "spot_tracks": [
+    48,
+    38
+   ],
+   "spot_crops": 16,
+   "spot_crops_on_track_box": true,
+   "spot_max_abs_diff": 0.0,
+   "spot_crops_per_track": {
+    "38": 8,
+    "48": 8
+   },
+   "roundtrip_identical": true,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}

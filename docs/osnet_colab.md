@@ -1,4 +1,4 @@
-# First OSNet run in Google Colab
+# OSNet runs in Google Colab
 
 Open `notebooks/5.0-ms-osnet-colab.ipynb`. All notebook text is in English.
 The notebook uses the current local OSNet implementation and shared scorer;
@@ -44,9 +44,10 @@ https://github.com/googlecolab/colab-vscode
    CUDA-enabled PyTorch. Do not install the Mac-specific requirements pins.
 4. Validate split separation and every train/validation path; check inference
    on four training crops. This is not a recognition-quality evaluation.
-5. Run the training cell: one epoch, 8 identities x 4 crops, using CUDA.
-6. Inspect the history and completion report. This is a first validation result;
-   final test evaluation and cross-camera matching remain separate work.
+5. Run the training cell: `EPOCHS` epochs (20 by default), 8 identities x 4 crops, using CUDA.
+   Validation runs after every epoch; the best epoch by validation mAP is saved as `best.pt`.
+6. Inspect `history.csv` and the completion report. These are validation results;
+   the test split is not in the bundle and is evaluated once, at the end.
 
 Each run gets a unique name. In Drive, `vehicle_reid_colab/runs/<run>/` contains
 the checkpoint and training outputs, `logs/` contains logs, dependency versions
@@ -67,3 +68,10 @@ Local checks can validate notebook Python syntax, archive contents/checksums,
 data paths, imports and the existing trainer tests. A successful CUDA run can
 only be confirmed after connecting to an actual Colab GPU runtime. Preparing
 this notebook does not start training or upload files automatically.
+
+## First run (Dec 7, 2026)
+
+`EPOCHS = 20` on a T4, about 75 min (3.3–3.8 min per epoch). Copied to
+`models/reid/osnet/osnet_x025_colab_e20/` (`best.pt` = epoch 20, `best_metrics.json`, `history.csv`).
+Val mAP 0.845, Rank-1 90.0% (1-epoch Mac model: 0.638 / 82.5%), recomputed locally with
+`python -m src.reid.osnet_eval`. Results and matching: `docs/reid_matching_summary.md`, section 3.

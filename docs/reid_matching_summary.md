@@ -26,7 +26,7 @@ The task (from the project plan):
 
 | Step | What it does | Status |
 |---|---|---|
-| 1. Train OSNet | OSNet x0.25 (torchreid code, MIT licence) trained on the ReID train crops. One full epoch, on a laptop CPU, in short safe segments of about 1.5 min each | ✅ done |
+| 1. Train OSNet | OSNet x0.25 (torchreid code, MIT licence) trained on the ReID train crops. One full epoch, on a laptop CPU, in short safe segments of about 1.5 min each. Then 20 epochs on a Colab T4 GPU (Dec 7) | ✅ done |
 | 2. Track fingerprints | For each track, take up to 8 crops spread over its life, embed each crop, and average them into one fingerprint per track | ✅ done for the val window |
 | 3. Travel-time model | From the train part of the video: how long vehicles take between each pair of cameras. This gives an allowed time range per camera pair | ✅ done |
 | 4. Matching | Join tracks on different cameras when their fingerprints are similar enough **and** the travel time fits | ✅ done |
@@ -38,7 +38,7 @@ The task (from the project plan):
 1. Every track starts as its own vehicle.
 2. For every pair of tracks on different cameras we compute a similarity (0 = unlike, 1 = identical fingerprint).
 3. A pair is only allowed if the time between leaving one camera and entering the other is in the normal range for
-   that camera pair. Between neighbouring cameras that is about 20–75 s, with typical values of 30, 48 and 41 s.
+   that camera pair. Between neighbouring cameras that is about 20–78 s, with typical values of 30, 48 and 41 s.
 4. Pairs are joined from most similar to least similar, down to a similarity of 0.80.
 5. Three safety rules:
    - one vehicle can have at most one track per camera;
@@ -77,10 +77,34 @@ Rank-1 is how often the most similar candidate is the right vehicle.
 **Important:** the threshold 0.80 was chosen on this same validation window, so these are development numbers. The
 fair final numbers come from the test window, which we have not opened yet on purpose.
 
+### Update Dec 7: OSNet trained 20 epochs on Colab
+
+Same model (OSNet x0.25), same ReID split (`crops.csv` sha256 `fe882b00…`), trained from the ImageNet weights for
+20 epochs on a Colab T4 (8 identities × 4 crops, cosine schedule, about 75 min). Checkpoint:
+`models/reid/osnet/osnet_x025_colab_e20/best.pt` (epoch 20, sha256 `db9b9617…60eb`). The 1-epoch model is unchanged.
+`params.yaml` still points at the 1-epoch run.
+
+| Val, same window and scorer | 1 epoch | **20 epochs** |
+|---|---|---|
+| ReID crop mAP / Rank-1 | 0.638 / 82.5% | **0.845 / 90.0%** |
+| Matching IDF1, fingerprints only (best threshold) | 0.915 (t 0.85) | 0.934 (t 0.85) |
+| **Matching IDF1, fingerprints + travel time, t 0.80** | 0.965 | **0.980** (fixed ids 0.982) |
+| Joined pairs right / true pairs found | 35 of 41 / 35 of 40 | 35 of 39 / 35 of 40 |
+
+- The crop mAP was recomputed on the Mac from the downloaded checkpoint: 0.845, the same as in Colab.
+- The threshold sweep used the same values as before (0.70–0.90); 0.80 is still the best, so no new choice was made.
+- Val mAP is almost flat from epoch 13 (0.837) to 20 (0.845): more epochs of this recipe would add little.
+- For reference, pipeline B reports 0.975 on the same gt tracks (TransReID, greedy matcher, threshold 0.70).
+- ByteTrack on YOLOv9 (val): 295 tracks → 255 predicted global ids, 40 predicted cross-camera links (1 epoch: 254 / 41).
+  Not scored (see section 7 of `docs/bytetrack_integration.md`).
+- Outputs: `outputs/reid/osnet_x025_colab_e20_val_gt/`, `outputs/reid/osnet_x025_colab_e20_val_all_bytetrack_on_yolov9c_1280_val/`,
+  `outputs/matching/dev_e20_val_*`, `outputs/matching/osnet_e20_time_t080_val_bytetrack_on_yolov9c_1280/`.
+  Reports: `reports/metrics/reid_eval_osnet_x025_colab_e20_val.json`, `reports/matching_dev_sweep_val_osnet_x025_colab_e20.csv`.
+
 ## 4. Limits
 
-- The ReID model trained for only 1 epoch on a CPU. A longer run, for example on Colab, would likely help, but
-  needs a new run.
+- OSNet x0.25 is a small model. After 20 epochs on Colab its val mAP is flat; a larger gain would need a bigger
+  model (x1.0) or stronger augmentation.
 - For the gt tracks, the val crops are existing ReID dataset images, not new cuts from the videos. 160 of 165 tracks
   have images; the 5 without images stay alone and are still counted in the score. (The ByteTrack tracks use crops
   cut from the videos, see section 6.)
@@ -104,7 +128,7 @@ fair final numbers come from the test window, which we have not opened yet on pu
 ## 6. Next steps
 
 **To finish step 3:**
-1. Decide whether to keep the 1-epoch model or train longer (Colab). Compare models only on the same window.
+1. Switch `params.yaml` to the 20-epoch model (done on val only so far; the 1-epoch run stays as the recorded baseline).
 2. Run the test window **once**, after all choices are fixed:
    - ReID mAP on the ReID test split;
    - cross-camera IDF1 on the test window. Crops cut from the videos for the test gt tracks already exist in DVC
