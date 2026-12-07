@@ -13,6 +13,9 @@ __pycache__/
 /runs/*
 !/runs/*.dvc
 
+# The camera videos (from the shared drive)
+/videos/
+
 # Made by the code
 /work/
 /transfer/
