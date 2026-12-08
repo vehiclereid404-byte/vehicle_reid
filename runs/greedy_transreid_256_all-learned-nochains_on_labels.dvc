@@ -1,0 +1,6 @@
+outs:
+- md5: 78a8529fa827fdd5f4df0de0752e49b7.dir
+  size: 5262
+  nfiles: 2
+  hash: md5
+  path: greedy_transreid_256_all-learned-nochains_on_labels

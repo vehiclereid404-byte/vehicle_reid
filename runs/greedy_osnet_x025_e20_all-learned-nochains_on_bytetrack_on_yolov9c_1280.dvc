@@ -1,0 +1,6 @@
+outs:
+- md5: 9d0eb752832eabf74cf5b419e5e3256c.dir
+  size: 8138
+  nfiles: 2
+  hash: md5
+  path: greedy_osnet_x025_e20_all-learned-nochains_on_bytetrack_on_yolov9c_1280

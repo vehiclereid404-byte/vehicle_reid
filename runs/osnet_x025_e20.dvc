@@ -1,0 +1,6 @@
+outs:
+- md5: ab397bdda3b22ec9950a64c7eae47c31.dir
+  size: 5118521
+  nfiles: 10
+  hash: md5
+  path: osnet_x025_e20

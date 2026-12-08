@@ -1,0 +1,7 @@
+outs:
+- md5: 5fc5d1fd34e973a5db3a3563e63123cd.dir
+  size: 9178
+  nfiles: 2
+  hash: md5
+  path: 
+    greedy_transreid_256_all-learned-nochains_on_botsort_on_rfdetr_medium_1280

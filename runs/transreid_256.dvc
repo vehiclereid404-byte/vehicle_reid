@@ -1,6 +1,6 @@
 outs:
-- md5: d341ea7601126c9eda442dc37a84ec5f.dir
-  size: 620328082
-  nfiles: 8
+- md5: b7f033ef1df95743f5437f358e6c608f.dir
+  size: 630193314
+  nfiles: 10
   hash: md5
   path: transreid_256
