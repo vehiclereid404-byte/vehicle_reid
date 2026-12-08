@@ -46,7 +46,8 @@ Exact commands (each takes seconds on CPU; the embedding step about 10 s):
     --index data/interim/track_crops_subset/index.csv --model src.reid.osnet:OSNet \
     --weights models/reid/osnet/mac_epoch1_resume_01/best.pt
 .venv/bin/python -m src.matching.travel_times      # prior, train window -> models/matching/travel_times_train.json
-.venv/bin/python -m src.matching.run               # params.yaml matching -> outputs/matching/osnet_e1_time_t080_val/ + score
+.venv/bin/python -m src.matching.run               # params.yaml matching -> outputs/matching/<matching.run>/ + score
+                                                    # (1-epoch record: osnet_e1_time_t080_val; now osnet_e20_time_t080_val)
 .venv/bin/python -m src.matching.dev_sweep         # development table (val) -> reports/matching_dev_sweep_val.csv
 .venv/bin/python -m src.evaluation.mtmc_eval --run osnet_e1_time_t080_val --window val
 .venv/bin/python -m unittest tests.test_matching tests.test_embed_tracks

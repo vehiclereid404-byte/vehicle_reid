@@ -78,9 +78,9 @@ reid:
     cpu_threads: 2
 
 matching:
-  run: osnet_e1_time_t080_val  # outputs/matching/<run>/ (development choice on val)
+  run: osnet_e20_time_t080_val  # outputs/matching/<run>/ (development choice on val; 1-epoch run: osnet_e1_time_t080_val)
   input: gt                # tracking run to match
-  reid: osnet_x025_e1_val_gt  # outputs/reid/<reid>/ (track embeddings of the same tracks)
+  reid: osnet_x025_colab_e20_val_gt  # outputs/reid/<reid>/ (OSNet 20 epochs, models/reid/osnet/osnet_x025_colab_e20)
   window: val              # det_split window to match and score; test stays locked (src/matching/run.py)
   model:
     class: src.matching.appearance_time:AppearanceTimeMatcher

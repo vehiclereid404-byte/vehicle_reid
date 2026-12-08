@@ -82,7 +82,7 @@ fair final numbers come from the test window, which we have not opened yet on pu
 Same model (OSNet x0.25), same ReID split (`crops.csv` sha256 `fe882b00…`), trained from the ImageNet weights for
 20 epochs on a Colab T4 (8 identities × 4 crops, cosine schedule, about 75 min). Checkpoint:
 `models/reid/osnet/osnet_x025_colab_e20/best.pt` (epoch 20, sha256 `db9b9617…60eb`). The 1-epoch model is unchanged.
-`params.yaml` still points at the 1-epoch run.
+`params.yaml` now points at this model (run `osnet_e20_time_t080_val`).
 
 | Val, same window and scorer | 1 epoch | **20 epochs** |
 |---|---|---|
@@ -128,7 +128,8 @@ Same model (OSNet x0.25), same ReID split (`crops.csv` sha256 `fe882b00…`), tr
 ## 6. Next steps
 
 **To finish step 3:**
-1. Switch `params.yaml` to the 20-epoch model (done on val only so far; the 1-epoch run stays as the recorded baseline).
+1. ✅ `params.yaml` now uses the 20-epoch model (`matching.run: osnet_e20_time_t080_val`, IDF1 0.980 on val). The
+   1-epoch run `osnet_e1_time_t080_val` stays as the recorded baseline.
 2. Run the test window **once**, after all choices are fixed:
    - ReID mAP on the ReID test split;
    - cross-camera IDF1 on the test window. Crops cut from the videos for the test gt tracks already exist in DVC
