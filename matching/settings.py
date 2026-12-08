@@ -16,11 +16,13 @@ REID = ROOT / "runs" / os.environ.get("REID_RUN", "transreid_256")    # the ReID
 MATCHER = "greedy"                                  # a file in matching/matchers/ (without .py)
 
 # How the greedy matcher decides (matching/matchers/greedy.py). The values below were chosen on val (perfect
-# tracks) for both ReID models together by analysis/matching/choose_variant.py: neighbours + fixed + no chains.
-# Udhay's original matcher is the same with CHAINS = True.
-PAIRS = "neighbours"        # "neighbours": only cam01-cam02, cam02-cam03, cam03-cam04 can be joined
+# tracks) for both ReID models together by analysis/matching/choose_variant.py: all + learned + no chains
+# (the idea of Mila's AppearanceTimeMatcher). Chosen again on 2026-12-08 after the no-chains fix in greedy.py;
+# before the fix the sweep had picked neighbours + fixed + no chains.
+# Udhay's original matcher: PAIRS = "neighbours", WINDOWS = "fixed", CHAINS = True.
+PAIRS = "all"               # "neighbours": only cam01-cam02, cam02-cam03, cam03-cam04 can be joined
                             # "all": any two cameras, e.g. cam01-cam03 (a car that passes cam02 unseen)
-WINDOWS = "fixed"           # "fixed": 20-65 s between leaving one camera and appearing on the next, for every pair
+WINDOWS = "learned"         # "fixed": 20-65 s between leaving one camera and appearing on the next, for every pair
                             # "learned": a range per ordered camera pair, from matching/travel_times_train.json
 CHAINS = False              # True: A~B and B~C join A, B and C, even if A and C look different
                             # False: every pair of tracks in a vehicle must pass the threshold and the time check

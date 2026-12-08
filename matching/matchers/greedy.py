@@ -55,9 +55,15 @@ def match(tracks, fingerprints):
     # 2. The candidate pairs, most similar first.
     pairs = sorted(zip(*np.nonzero(allowed & (similarity >= THRESHOLD))), key=lambda p: -similarity[p])
 
-    # 3. Join them one by one. For the no-chains check: two tracks "fit" if their pair passes both tests, in
-    #    whichever order they appear in time.
-    fit = (allowed | allowed.T) & (similarity >= THRESHOLD)
+    # 3. Join them one by one. For the no-chains check, two tracks of the merged vehicle "fit" if
+    #    - they are similar enough (every pair, whatever the cameras), and
+    #    - their time gap is plausible, IF the matcher compares that camera pair at all (cameras_ok). With PAIRS =
+    #      "neighbours", cam01 and cam03 are never compared directly: a car going cam01 -> cam02 -> cam03 has its time
+    #      checked on cam01 -> cam02 and cam02 -> cam03, and cam01 -> cam03 follows from those two. (Fixed 2026-12-08:
+    #      the time check used to apply to cam01-cam03 as well, which no pair can pass with "neighbours", so no vehicle
+    #      seen by 3 or 4 cameras could ever form. Val has no such vehicle, test has 12; matching/check_greedy.py.)
+    compared = cameras_ok | cameras_ok.T
+    fit = (similarity >= THRESHOLD) & ((allowed | allowed.T) | ~compared)
     vehicle = np.arange(len(tracks))                                    # every track starts as its own vehicle
     for i, j in pairs:
         a, b = vehicle[i], vehicle[j]
