@@ -37,6 +37,7 @@ analysis/               looking at the data and the results, one folder per stag
     choose_confidence.py    precision, recall and F1 at every confidence cut-off
   tracking/
     look_at_tracks.py       how long cars stay in view, gaps, how much they move per frame
+    track_breaks.py         where the tracker gives a car a new ID, and why -> work/track_breaks/
   reid/
     look_at_data.py         photos per car, cameras per car, photo sizes -> work/look_at_reid/
   matching/
@@ -57,6 +58,7 @@ tracking/               the tracker (follows each car within one camera)
   settings.py             which tracker, which boxes to track
   track.py                runs the tracker on every frame -> runs/<run>/<split>/<cam>.csv
   evaluate.py             grades the tracks: IDF1, MOTA, ID switches
+  stitch.py               joins the pieces of a car that was hidden for a moment -> runs/<run>_stitched/
   trackers/               one file per tracker: botsort.py
 reid/                   ReID: a fingerprint per vehicle photo, to recognise a vehicle on another camera
   settings.py             which model, which run
@@ -99,6 +101,8 @@ python detection/predict_video.py val test    (needs a GPU and the videos)
 ```
 python tracking/track.py val test
 python tracking/evaluate.py val test
+python tracking/stitch.py val test
+python tracking/evaluate.py val test --stitched
 ```
 
 **ReID** (on the photos in `dataset/reid/`)
@@ -227,8 +231,13 @@ other cars such as parked ones left out)
 |---|---|---|---|---|---|
 | botsort_on_rfdetr_medium_1280 | val | 0.808 | 0.854 | 74 | 165 |
 | botsort_on_rfdetr_medium_1280 | test | 0.823 | 0.858 | 94 | 239 |
+| botsort_on_rfdetr_medium_1280 + stitch.py | val | 0.876 | 0.855 | 30 | 165 |
+| botsort_on_rfdetr_medium_1280 + stitch.py | test | 0.882 | 0.859 | 38 | 239 |
 
 On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of the drop comes from detector mistakes.
+
+Stitching joins the pieces of a car that is hidden behind the monument for a moment: a track that ends is joined to
+one that starts at most 30 frames later, within 4 box widths of where it would be. Settings chosen on val.
 
 **ReID** (photos cut from the label boxes; each query photo's vehicle must be found on another camera)
 
