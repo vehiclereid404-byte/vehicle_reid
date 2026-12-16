@@ -28,10 +28,11 @@ import evaluate                                          # noqa: E402
 from matchers import greedy                              # noqa: E402
 from settings import MATCHER, THRESHOLDS, VARIANT        # noqa: E402
 
-TRACKS = ["botsort_on_rfdetr_medium_1280", "bytetrack_on_yolov9c_1280", "labels"]
+TRACKS = ["botsort_on_rfdetr_medium_1280", "bytetrack_on_yolov9c_1280", "bytetrack_on_yolov9c_1280_stitched", "labels"]
 MODELS = ["transreid_256", "osnet_x025_e20"]
 PIPELINE = {("botsort_on_rfdetr_medium_1280", "transreid_256"): "pipeline A (Udhay, Simon)",
-            ("bytetrack_on_yolov9c_1280", "osnet_x025_e20"): "pipeline B (Mila)"}
+            ("bytetrack_on_yolov9c_1280", "osnet_x025_e20"): "pipeline B (Mila)",
+            ("bytetrack_on_yolov9c_1280_stitched", "osnet_x025_e20"): "pipeline B, stitched"}
 
 
 def inputs(tracks, reid, split):

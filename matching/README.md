@@ -93,6 +93,40 @@ What they say:
 - OSNet x0.25 has about 0.2M parameters against TransReID's about 86M and fits the Hailo-8L. It stays within
   0.02 of TransReID.
 
+### 3.3 Stitched tracks (pipeline B, Dec 16)
+
+Pipeline B is the one that fits the Hailo-8L (YOLOv9 → ByteTrack → OSNet x0.25 → greedy matcher), so broken tracks
+were tackled there first: `tracking/stitch.py` (Lukas) joins track pieces split by a short occlusion, e.g. a car
+behind the monument on cam01. Matcher, threshold (OSNet 0.80) and fingerprints (10 video crops per track) unchanged.
+
+**Edge rule (new in `stitch.py`):** Lukas's rule alone made ByteTrack's tracks *worse* (tracking IDF1 on val
+0.826 → 0.821). Checked against the answer key, 23 of its 58 val links joined two different cars, mostly at the
+picture border: one car drives out, another drives in at the same spot within 2 s. Now a piece that ends or starts
+within 10 px of the border is never linked (it left or entered the picture, it was not hidden). Val links: 34 same
+car / 6 different cars (before: 35 / 23). Tracking IDF1 on val: **0.887**. MAX_GAP and MAX_DIST_W unchanged.
+The rule was chosen on val; test was run once afterwards.
+
+**Cross-camera IDF1 "on the road" (OSNet x0.25):**
+
+| | Tracks | No matching | Matched | Gain from matching |
+|---|---|---|---|---|
+| **Test**, ByteTrack (pipeline B) | 346 | 0.627 | 0.781 | +0.154 |
+| **Test**, ByteTrack stitched | 292 | 0.664 | **0.822** | +0.158 |
+| Test, perfect tracks | 239 | 0.718 | 0.955 | +0.237 |
+| **Val**, ByteTrack (pipeline B) | 295 | 0.672 | 0.789 | +0.117 |
+| **Val**, ByteTrack stitched | 231 | 0.722 | **0.850** | +0.128 |
+| Val, perfect tracks | 165 | 0.806 | 0.975 | +0.169 |
+
+- **Stitching lifts pipeline B by +0.041 on test (0.781 → 0.822)**, +0.061 on val. It is now above every
+  unstitched row in 3.2, including ByteTrack + TransReID (0.803), with the small model only.
+- Two parts: stitching alone raises the floor (test +0.037), and longer tracks are a little easier to match
+  (gain from matching +0.158 instead of +0.154).
+- The gap to perfect tracks shrinks from 0.173 to 0.132 on test. Left: 292 tracks for 239 true ones, and 224
+  vehicles found for 151.
+- **0.822 (test) is the baseline for the next fine-tuning steps.**
+- Tried on val only, not used: stitching only cam01 + cam03 (tracking IDF1 0.895). A choice per camera would not
+  carry over to other cameras, so every camera is stitched with the same rule.
+
 ## 4. Caveats
 
 1. **Test was run twice.** The first run exposed a bug: with "neighbours" and no chains, the no-chains check also
@@ -130,6 +164,11 @@ REID_RUN=osnet_x025_e20 python reid/fingerprint_tracks.py botsort_on_rfdetr_medi
 REID_RUN=osnet_x025_e20 python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280 val test
 python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280 val test             # TransReID (CPU on a Mac: ~20 min)
 
+# stitched ByteTrack tracks (section 3.3): in tracking/settings.py set TRACKER = "bytetrack", BOXES = "yolov9c_1280"
+# (never run track.py like that: it would overwrite the ByteTrack run), stitch, then set them back
+python tracking/stitch.py val test                  # -> runs/bytetrack_on_yolov9c_1280_stitched/
+REID_RUN=osnet_x025_e20 python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280_stitched val test
+
 python analysis/matching/choose_variant.py          # the sweep on val -> work/matching_sweep_val.csv (~8 min)
 python analysis/matching/compare.py val             # all rows -> work/matching_comparison_val.csv
 python analysis/matching/compare.py test            # the same on test
@@ -152,7 +191,8 @@ TransReID it writes to `runs/greedy_on_labels` as before. Every other setting wr
 | `matching/travel_times.py`, `travel_times_train.json` | learned windows (train split) |
 | `matching/check_greedy.py` | checks of the matcher |
 | `analysis/matching/choose_variant.py` | variant and threshold choice on val |
-| `analysis/matching/compare.py` | the pipeline table |
+| `analysis/matching/compare.py` | the pipeline table (with the stitched ByteTrack row) |
+| `tracking/stitch.py` | track stitching (Lukas), with the edge rule (section 3.3) |
 | `reid/models/osnet.py`, `third_party/deep_person_reid/` | OSNet in the `reid/models` structure (torchreid code, MIT) |
 | `reid/settings.py` | `REID_RUN` picks the ReID run |
 

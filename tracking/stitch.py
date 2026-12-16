@@ -1,4 +1,5 @@
 """Links track pieces that were split by a short occlusion (e.g. a car behind the monument).
+Pieces that end or start at the picture border are never linked: those cars left or entered the picture.
     python tracking/stitch.py val
 Reads runs/<run>/<split>/<cam>.csv, writes runs/<run>_stitched/<split>/<cam>.csv (same columns)."""
 import sys
@@ -10,6 +11,18 @@ from settings import CAMS, RUN
 MAX_GAP = 30        # frames: B must start at most this many frames after A ends (2 s at 15 fps)
 MAX_DIST_W = 4.0    # B must start within this many box widths of where A would be by then
 VEL_ROWS = 5        # A's speed is measured over its last 5 rows
+EDGE = 10           # pixels: a box this close to the picture border is driving in or out of the picture. Set to None to deactivate the Rule
+W, H = 3840, 2160   # picture size (4K)
+# Why EDGE: a car that drives out of the picture is gone, not hidden. Without this check, a car leaving at the
+# border was often linked to another car entering at the same spot a moment later (val, ByteTrack on YOLOv9:
+# 23 of 58 links joined two different cars; with the check 6 of 40, and the monument links on cam01 stay).
+
+
+def at_border(box):
+    """True if the box touches the picture border: the car is driving in or out, not hidden."""
+    if EDGE is None:
+        return pd.Series(False, index = box.index)
+    return (box.x1 <= EDGE) | (box.y1 <= EDGE) | (box.x2 >= W - EDGE) | (box.y2 >= H - EDGE)
 
 
 def track_ends(tracks):
@@ -30,6 +43,7 @@ def track_ends(tracks):
         "start_frame": first.frame, "start_x": first.bx, "start_y": first.by,
         "end_frame": last.frame, "end_x": last.bx, "end_y": last.by,
         "width": last.x2 - last.x1, "vx": vx, "vy": vy,
+        "starts_at_border": at_border(first), "ends_at_border": at_border(last),
     })
 
 
@@ -37,7 +51,11 @@ def find_links(ends):
     """All pairs (a, b, distance) where track b may continue track a."""
     pairs = []
     for a, ea in ends.iterrows():
+        if ea.ends_at_border:                             # a drove out of the picture: gone, not hidden
+            continue
         for b, eb in ends.iterrows():
+            if eb.starts_at_border:                       # b drove into the picture: a new car, not one coming back
+                continue
             gap = eb.start_frame - ea.end_frame
             if not 0 < gap <= MAX_GAP:                    # b must start after a ends, but not too late
                 continue

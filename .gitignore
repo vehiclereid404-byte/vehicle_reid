@@ -25,3 +25,5 @@ __pycache__/
 # Kept on this computer only
 /data/
 /reports/
+simon/
+.DS_Store
