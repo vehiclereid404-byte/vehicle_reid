@@ -239,6 +239,10 @@ On the perfect label boxes the same tracker reaches IDF1 0.993 (val): most of th
 Stitching joins the pieces of a car that is hidden behind the monument for a moment: a track that ends is joined to
 one that starts at most 30 frames later, within 4 box widths of where it would be. Settings chosen on val.
 
+ByteTrack on YOLOv9 (Carina) has two saved runs: `bytetrack_default_on_yolov9c_1280` with the default settings in
+`tracking/trackers/bytetrack.py` (IDF1 val 0.823, test 0.841), and `bytetrack_on_yolov9c_1280`, which the pipeline
+comparison in `matching/README.md` uses (most likely the tuned settings MATCH 0.9, LOST 2 s: IDF1 val 0.814, test 0.836).
+
 **ReID** (photos cut from the label boxes; each query photo's vehicle must be found on another camera)
 
 | Run | Split | mAP | Rank-1 |

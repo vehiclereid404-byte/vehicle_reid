@@ -11,3 +11,6 @@ SPLITS = pd.read_csv(DATASET / "splits.csv").set_index("split")    # first_frame
 TRACKER = "botsort"                                 # a file in tracking/trackers/ (without .py): botsort, bytetrack
 BOXES = "rfdetr_medium_1280"                        # "labels" = the perfect boxes, or a detection run's name
 RUN = ROOT / "runs" / f"{TRACKER}_on_{BOXES}"       # where this tracking run is saved
+# ByteTrack on YOLOv9 has two saved runs: bytetrack_on_yolov9c_1280 (tuned settings, used in the pipeline comparison)
+# and bytetrack_default_on_yolov9c_1280 (the default settings in trackers/bytetrack.py). Running ByteTrack with the
+# defaults writes to bytetrack_on_yolov9c_1280: change RUN first, or it overwrites the comparison run.
