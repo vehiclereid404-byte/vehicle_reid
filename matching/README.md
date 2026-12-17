@@ -1,7 +1,8 @@
 # Matching: one matcher for both pipelines (Dec 8, 2026)
 
 Branch `matching/one-matcher` (on top of `manual_matching`). This page sums up why and how the two pipelines were
-compared with one matcher, what came out, and how to run it again.
+compared with one matcher, what came out, and how to run it again. Section 3.3 (stitched tracks, Dec 16-17) is on
+branch `hailo-stitched`.
 
 ## 1. Why
 
@@ -89,7 +90,7 @@ What they say:
 - **With perfect tracks the two ReID models are equal** (0.952 vs 0.955). TransReID's lead shows on tracker tracks,
   whose broken tracks and short pieces are harder.
 - **Detection + tracking cost the most:** 0.95 with perfect tracks, 0.78-0.80 with real tracks. The trackers turn
-  151 vehicles into 346-395 tracks. Track stitching (branch `lukas/stitching`) targets exactly that.
+  151 vehicles into 346-395 tracks. Track stitching targets exactly that: see 3.3.
 - OSNet x0.25 has about 0.2M parameters against TransReID's about 86M and fits the Hailo-8L. It stays within
   0.02 of TransReID.
 
@@ -126,6 +127,29 @@ The rule was chosen on val; test was run once afterwards.
 - **0.822 (test) is the baseline for the next fine-tuning steps.**
 - Tried on val only, not used: stitching only cam01 + cam03 (tracking IDF1 0.895). A choice per camera would not
   carry over to other cameras, so every camera is stitched with the same rule.
+- `EDGE = None` in `stitch.py` turns the edge rule off (Lukas's original rule).
+
+**Is the OSNet threshold still right for these tracks? (val)** 0.80 was chosen on perfect tracks.
+`analysis/matching/choose_threshold.py` (now scored "on the road") on the stitched tracks: **0.80 is still the best**.
+
+**How much would better ReID gain here? (val)** TransReID (about 86M parameters, too large for the Hailo-8L) on the
+same stitched tracks, same 10 crops, same matcher, its own threshold 0.70, as a reference for what a stronger ReID
+model could reach:
+
+| Val, IDF1 on the road | OSNet x0.25 | TransReID | Difference |
+|---|---|---|---|
+| ByteTrack | 0.789 | 0.808 | +0.019 |
+| ByteTrack stitched | 0.850 | **0.869** | +0.019 |
+| perfect tracks | 0.975 | 0.982 | +0.007 |
+
+- A better OSNet could gain **about +0.02 at most** on stitched tracks, the same gap as before stitching.
+- Both models find 197 vehicles: TransReID does not join more tracks, it joins more of the right ones.
+- Most of what is left is not ReID: even with TransReID, stitched val is 0.869 against 0.982 on perfect tracks. Most
+  of that gap is the tracks themselves (no matching: 0.722 against 0.806: missed and false boxes, remaining breaks).
+- After stitching, only 10 breaks inside one true car remain per split (val and test); 7 of 10 (val) and 9 of 10 (test)
+  are pieces that overlap in time (the tracker gives a new ID while the old one is still alive), which stitching by
+  gap cannot join. MAX_GAP / MAX_DIST_W block only 1-2.
+- TransReID on stitched tracks was run on val only (a reference, not a pipeline); no test fingerprints yet.
 
 ## 4. Caveats
 
@@ -139,6 +163,7 @@ The rule was chosen on val; test was run once afterwards.
    forms only 4-6 of the 12 three-camera vehicles (Udhay's: 10). Val has no such vehicle, so the val choice couldn't
    see it. All rows use the same matcher, so the comparison stays fair, but absolute values may be a bit low.
 3. Thresholds were chosen on perfect tracks and not re-tuned for tracker tracks (the same for both pipelines).
+   Checked for OSNet on the stitched ByteTrack tracks (val, on the road): 0.80 is still the best (3.3).
 4. Val is small: 41 true links, so one link is worth about 2.5 points of link recall. Differences below about 0.01 IDF1
    are within chance.
 5. Likely gt error left in both id files (test window): cam01 track 510 has id 641, but starts 8.2 s after cam02 track
@@ -168,6 +193,8 @@ python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280 val test            
 # (never run track.py like that: it would overwrite the ByteTrack run), stitch, then set them back
 python tracking/stitch.py val test                  # -> runs/bytetrack_on_yolov9c_1280_stitched/
 REID_RUN=osnet_x025_e20 python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280_stitched val test
+python reid/fingerprint_tracks.py bytetrack_on_yolov9c_1280_stitched val          # TransReID reference (val only)
+TRACKS=bytetrack_on_yolov9c_1280_stitched REID_RUN=osnet_x025_e20 python analysis/matching/choose_threshold.py
 
 python analysis/matching/choose_variant.py          # the sweep on val -> work/matching_sweep_val.csv (~8 min)
 python analysis/matching/compare.py val             # all rows -> work/matching_comparison_val.csv
@@ -191,6 +218,7 @@ TransReID it writes to `runs/greedy_on_labels` as before. Every other setting wr
 | `matching/travel_times.py`, `travel_times_train.json` | learned windows (train split) |
 | `matching/check_greedy.py` | checks of the matcher |
 | `analysis/matching/choose_variant.py` | variant and threshold choice on val |
+| `analysis/matching/choose_threshold.py` | IDF1 on the road for every threshold, one tracks + ReID run (val) |
 | `analysis/matching/compare.py` | the pipeline table (with the stitched ByteTrack row) |
 | `tracking/stitch.py` | track stitching (Lukas), with the edge rule (section 3.3) |
 | `reid/models/osnet.py`, `third_party/deep_person_reid/` | OSNet in the `reid/models` structure (torchreid code, MIT) |
@@ -198,9 +226,13 @@ TransReID it writes to `runs/greedy_on_labels` as before. Every other setting wr
 
 ## 7. Open
 
-- DVC: `runs/osnet_x025_e20`, `runs/bytetrack_on_yolov9c_1280`, the new fingerprints in `runs/transreid_256/tracks/`
-  and the new matching runs are local only; `dvc add` + `dvc push` before others can reproduce.
+- DVC: everything up to section 3.3's OSNet rows is pushed (DagsHub). Local only: the TransReID fingerprints of the
+  stitched val tracks (`runs/transreid_256/tracks/bytetrack_on_yolov9c_1280_stitched/val.npz`): `dvc add
+  runs/transreid_256` + `dvc push` if they are kept.
+- Next for pipeline B (to decide): train OSNet with the full recipe (up to about +0.02, see 3.3), or a stitching rule
+  for overlapping pieces (at most about 10 breaks per split).
 - Optional sensitivity table: all rows with Udhay's original matcher (a further look at test, to be labelled so).
 - Tell the team: Mila (her matcher idea chosen; her tracks and model are in), Udhay (`greedy.py`, `settings.py`
-  changed, original one setting away), data-eval (cam01 track 510).
+  changed, original one setting away), data-eval (cam01 track 510), Lukas (edge rule in `stitch.py`, also changes
+  his BoT-SORT run when stitched again; `EDGE = None` turns it off).
 - If another ReID model joins later, it needs its own val threshold (`choose_variant.py`) before one test run.
