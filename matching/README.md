@@ -232,9 +232,8 @@ TransReID it writes to `runs/greedy_on_labels` as before. Every other setting wr
 
 ## 7. Open
 
-- DVC: everything up to section 3.3's OSNet rows is pushed (DagsHub). Local only: the TransReID fingerprints of the
-  stitched tracks (`runs/transreid_256/tracks/bytetrack_on_yolov9c_1280_stitched/{val,test}.npz`): `dvc add
-  runs/transreid_256` + `dvc push` if they are kept.
+- DVC: everything in section 3.3 is pushed (DagsHub), including the TransReID fingerprints of the stitched tracks
+  (`runs/transreid_256/tracks/bytetrack_on_yolov9c_1280_stitched/{val,test}.npz`).
 - Next for pipeline B (to decide): train OSNet with the full recipe (up to about +0.01 to +0.02, see 3.3).
 - Optional sensitivity table: all rows with Udhay's original matcher (a further look at test, to be labelled so).
 - Tell the team: Mila (her matcher idea chosen; her tracks and model are in), Udhay (`greedy.py`, `settings.py`
