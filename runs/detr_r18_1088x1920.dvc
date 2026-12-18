@@ -1,0 +1,6 @@
+outs:
+- md5: e47d981e678e377dc2fb441591e89048.dir
+  size: 118882488
+  nfiles: 6
+  hash: md5
+  path: detr_r18_1088x1920

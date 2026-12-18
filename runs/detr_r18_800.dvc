@@ -1,0 +1,6 @@
+outs:
+- md5: 72668a8f42d0e7856ca3ce664d90e472.dir
+  size: 119259489
+  nfiles: 5
+  hash: md5
+  path: detr_r18_800
