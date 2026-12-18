@@ -27,6 +27,7 @@ DEFAULT = {
 }
 RUNS = {                      # one line per run: its folder name in runs/ and what differs from DEFAULT
     "detr_r18_800": {},
+    "detr_r18_1088x1920": {"size": [1088, 1920]},
     # "detr_r50_800": {"backbone": "resnet50"},     # another backbone is one more line like this
 }
 START_FROM = "facebook/detr-resnet-50"    # COCO-trained DETR; we copy every part whose shape fits
