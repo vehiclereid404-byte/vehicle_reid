@@ -1,4 +1,5 @@
-"""Grades the predictions of the run in settings.py: mAP@0.5, and precision / recall / F1 at one confidence."""
+"""Grades the predictions of the run in settings.py: mAP@0.5 and mAP@0.5-0.95 (the COCO mAP@0.5:0.95), and
+precision / recall / F1 / FP / FN at one confidence."""
 import json
 
 import cv2
@@ -69,26 +70,37 @@ def evaluate(guesses, labels, iou_threshold=0.5, confidence=CONFIDENCE):
     guesses = match(guesses, labels, iou_threshold)
     hit = guesses.hit.to_numpy(dtype=bool)
 
-    # 2. precision and recall after each guess (from most to least confident)
     n_cars = len(labels)
-    hits_so_far = np.cumsum(hit)
-    precision = hits_so_far / np.arange(1, len(hit) + 1)
-    recall = hits_so_far / n_cars
+    ap = average_precision(hit, n_cars)
 
-    # 3. AP = area under the precision-recall curve, measured the COCO way
-    smooth = np.maximum.accumulate(precision[::-1])[::-1]   # precision may only go down as recall goes up
-    at = np.searchsorted(recall, np.linspace(0, 1, 101))     # COCO: read the curve at recall 0, 0.01, ... 1.00
-    ap = np.mean([smooth[i] if i < len(smooth) else 0.0 for i in at])
+    # 2. mAP@0.5:0.95 (COCO): the same AP at the overlaps 0.50, 0.55, ... 0.95, averaged. A loose box still counts at
+    # 0.5 but not at 0.9, so this rewards tight boxes. (Written 0.5-0.95 in names: MLflow allows no ":" in a name.)
+    strict = [average_precision(match(guesses, labels, t).hit.to_numpy(dtype=bool), n_cars)
+              for t in np.arange(0.5, 0.951, 0.05)]
 
-    # 4. precision and recall when you keep only guesses with score >= confidence
+    # 3. precision and recall when you keep only guesses with score >= confidence
     keep = guesses.score.to_numpy() >= confidence
     n_hits = hit[keep].sum()
     prec = n_hits / max(keep.sum(), 1)
     rec = n_hits / n_cars
     f1 = 2 * prec * rec / max(prec + rec, 1e-9)
+    fp = int(keep.sum() - n_hits)                           # kept guesses that are on no car (false positives)
+    fn = int(n_cars - n_hits)                               # cars that no kept guess is on (false negatives)
 
-    return {"mAP@0.5": round(float(ap), 4), "precision": round(float(prec), 4), "recall": round(float(rec), 4),
-            "F1": round(float(f1), 4), "cars": n_cars, "guesses": len(guesses), "hits": int(n_hits)}
+    return {"mAP@0.5": round(float(ap), 4), "mAP@0.5-0.95": round(float(np.mean(strict)), 4),
+            "precision": round(float(prec), 4), "recall": round(float(rec), 4), "F1": round(float(f1), 4),
+            "FP": fp, "FN": fn, "cars": n_cars, "guesses": len(guesses), "hits": int(n_hits)}
+
+
+def average_precision(hit, n_cars):
+    """AP = area under the precision-recall curve, measured the COCO way. hit: the guesses from most to least
+    confident, True where the guess is on a car."""
+    hits_so_far = np.cumsum(hit)
+    precision = hits_so_far / np.arange(1, len(hit) + 1)    # precision and recall after each guess
+    recall = hits_so_far / n_cars
+    smooth = np.maximum.accumulate(precision[::-1])[::-1]   # precision may only go down as recall goes up
+    at = np.searchsorted(recall, np.linspace(0, 1, 101))     # COCO: read the curve at recall 0, 0.01, ... 1.00
+    return float(np.mean([smooth[i] if i < len(smooth) else 0.0 for i in at]))
 
 
 def select_part(guesses, labels, is_target, iou_threshold=0.5):

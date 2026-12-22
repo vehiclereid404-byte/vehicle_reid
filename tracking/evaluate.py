@@ -60,11 +60,15 @@ def count(truth, tracks, min_overlap=0.5):
 
 
 def scores(c):
-    """IDF1, MOTA and the counts behind them."""
-    misses, false = c["true boxes"] - c["matched"], c["tracker boxes"] - c["matched"]
+    """IDF1 with its two halves IDP and IDR, MOTA, and the counts behind them.
+    FN (false negatives) = true boxes with no tracker box on them (missed boxes);
+    FP (false positives) = tracker boxes on no true box (false boxes)."""
+    fn, fp = c["true boxes"] - c["matched"], c["tracker boxes"] - c["matched"]
     return {"IDF1": round(2 * c["id matched"] / (c["true boxes"] + c["tracker boxes"]), 4),
-            "MOTA": round(1 - (misses + false + c["switches"]) / c["true boxes"], 4),
-            "ID switches": c["switches"], "missed boxes": misses, "false boxes": false,
+            "IDP": round(c["id matched"] / max(c["tracker boxes"], 1), 4),   # of the tracker's boxes: share with the right ID
+            "IDR": round(c["id matched"] / max(c["true boxes"], 1), 4),      # of the true boxes: share with the right ID
+            "MOTA": round(1 - (fn + fp + c["switches"]) / c["true boxes"], 4),
+            "ID switches": c["switches"], "FP": fp, "FN": fn,
             "cars": c["cars"], "tracker IDs": c["tracker IDs"]}
 
 
