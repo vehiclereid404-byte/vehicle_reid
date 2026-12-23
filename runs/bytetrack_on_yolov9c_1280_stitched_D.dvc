@@ -1,0 +1,6 @@
+outs:
+- md5: 8a7d5cd535f021fe2ab0e39b5bcf0ae8.dir
+  size: 15798531
+  nfiles: 8
+  hash: md5
+  path: bytetrack_on_yolov9c_1280_stitched_D
