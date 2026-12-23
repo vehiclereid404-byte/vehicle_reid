@@ -94,7 +94,7 @@ What they say:
 - OSNet x0.25 has about 0.2M parameters against TransReID's about 86M and fits the Hailo-8L. It stays within
   0.02 of TransReID.
 
-### 3.3 Stitched tracks (pipeline B, Dec 16)
+### 3.3 Stitched tracks (pipeline B)
 
 Pipeline B is the one that fits the Hailo-8L (YOLOv9 → ByteTrack → OSNet x0.25 → greedy matcher), so broken tracks
 were tackled there first: `tracking/stitch.py` (Lukas) joins track pieces split by a short occlusion, e.g. a car
@@ -124,7 +124,7 @@ The rule was chosen on val; test was run once afterwards.
   (gain from matching +0.158 instead of +0.154).
 - The gap to perfect tracks shrinks from 0.173 to 0.132 on test. Left: 292 tracks for 239 true ones, and 224
   vehicles found for 151.
-- **0.822 (test) is the baseline for the next fine-tuning steps.**
+- The original stitched run scored 0.8223 on test. We used it as the baseline for tuning below.
 - Tried on val only, not used: stitching only cam01 + cam03 (tracking IDF1 0.895). A choice per camera would not
   carry over to other cameras, so every camera is stitched with the same rule.
 - `EDGE = None` in `stitch.py` turns the edge rule off (Lukas's original rule).
@@ -156,6 +156,51 @@ model could reach:
   gap cannot join. MAX_GAP / MAX_DIST_W block only 1-2.
 - TransReID on stitched tracks is a reference, not a pipeline (too large for the Hailo-8L). Its test run came after
   the decisions above and changes none of them.
+
+#### Configuration D compared with the previous stitched pipeline (Dec 23)
+
+**Test matching IDF1 rose from 0.8223 to 0.8275 (+0.52 percentage points).**
+We scored 972 combinations on validation and ran five through matching. We chose D before
+testing because its vehicle count was closest to ground truth (142 vs 124). A scored higher
+on validation IDF1 (0.8868 vs 0.8801) but estimated 184 vehicles. Only D ran on test, once.
+
+Old → new compares the saved stitched ByteTrack baseline with D. Both use YOLOv9c detections,
+OSNet x0.25 (20 epochs) and greedy matching at 0.80 across all camera pairs with learned
+travel windows and no chains. Both tables use the on-road evaluation excluding other cars.
+
+##### Tracking after stitching
+
+| Metric | Validation, old → D | Test, old → D |
+|---|---:|---:|
+| IDF1 | 0.8867 → 0.9053 (+1.86 pp) | 0.8916 → 0.8998 (+0.82 pp) |
+| ID precision | 0.8772 → 0.9012 | 0.8859 → 0.8992 |
+| ID recall | 0.8964 → 0.9095 | 0.8974 → 0.9004 |
+| MOTA | 0.8471 → 0.8524 | 0.8740 → 0.8811 |
+| ID switches | 30 → 17 | 37 → 33 |
+| Tracker IDs | 187 → 181 | 246 → 245 |
+| False positives | 2,944 → 2,645 | 3,217 → 2,782 |
+| Missed boxes | 2,202 → 2,332 | 2,614 → 2,720 |
+
+D reduced false positives and ID switches on both splits, but missed more boxes.
+
+##### Cross-camera matching
+
+| Metric | Validation, old → D | Test, old → D |
+|---|---:|---:|
+| End-to-end IDF1 | 0.8503 → 0.8801 (+2.98 pp) | 0.8223 → 0.8275 (+0.52 pp) |
+| Estimated vehicles | 153 → 142 | 178 → 175 |
+| Excess over ground truth | +29 → +18 | +27 → +24 |
+
+The 224 baseline test vehicles mentioned above include all boxes. The on-road filter leaves 178.
+Ground truth contains 124 validation vehicles and 151 test vehicles. These counts measure
+distinct identities after matching. Trip counting remains a separate task.
+
+##### Reproducing D
+
+Use `HIGH=0.6`, `NEW_TRACK=0.7`, `MATCH=0.9`, `LOST_SECONDS=3`, `SHOW_NEW=False`.
+Stitch with `MAX_GAP=30`, `MAX_DIST_W=4.0`, `EDGE=5` and `VEL_ROWS=5`.
+The baseline run is `bytetrack_on_yolov9c_1280_stitched`. D uses the same name with
+`_D` appended for tracks, OSNet fingerprints and matching outputs. Defaults are unchanged.
 
 ## 4. Caveats
 
