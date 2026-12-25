@@ -8,7 +8,7 @@ import pandas as pd
 import timm
 import torch
 from PIL import Image
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import ConcatDataset, DataLoader, Dataset, WeightedRandomSampler
 from torchmetrics.detection import MeanAveragePrecision
 from torchvision.transforms.functional import normalize, to_tensor
 from transformers import DetrConfig, DetrForObjectDetection
@@ -24,15 +24,20 @@ DEFAULT = {
     "lr_backbone": 1e-5,      # 10x slower in the backbone, to keep what it learned on ImageNet
     "weight_decay": 1e-4,
     "seed": 0,                # same seed, same result: runs can be compared fairly
+    "start": None,            # None: ImageNet + COCO weights; or a finished run to fine-tune, e.g. "detr_r18_800"
+    "mix": None,              # None: only work/data/train; or {folder of work/data: share of each epoch}
 }
 RUNS = {                      # one line per run: its folder name in runs/ and what differs from DEFAULT
     "detr_r18_800": {},
     "detr_r18_1088x1920": {"size": [1088, 1920]},
+    "detr_r18_800_crops": {"start": "detr_r18_800",       # the 800 run, fine-tuned on full frames + crops
+                           "mix": {"train": 0.5, "train_fixed": 0.25, "train_random": 0.25}},
     # "detr_r50_800": {"backbone": "resnet50"},     # another backbone is one more line like this
 }
 START_FROM = "facebook/detr-resnet-50"    # COCO-trained DETR; we copy every part whose shape fits
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]   # ImageNet colour averages, as the backbone expects
 THRESHOLD = 0.01              # keep unsure boxes too: mAP needs them
+DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"  # NVIDIA, Mac GPU or CPU
 
 
 def to_input(image, size):
@@ -66,6 +71,20 @@ def stack(batch):
     """Pictures of one size go into one tensor; boxes stay a list (each picture has a different number)."""
     images, targets = zip(*batch)
     return torch.stack(images), list(targets)
+
+
+def training_pictures(data_dir, o):
+    """The training pictures of one epoch. With o["mix"], each folder gets its share of every epoch, drawn at
+    random (a crop may come twice in an epoch and another not at all). An epoch is as long as it takes to draw
+    the first folder's number of pictures from it."""
+    if not o["mix"]:
+        return DataLoader(Pictures(data_dir / "train", o["size"], flip=True), batch_size=o["batch_size"],
+                          shuffle=True, drop_last=True, num_workers=4, collate_fn=stack)
+    parts = [Pictures(data_dir / folder, o["size"], flip=True) for folder in o["mix"]]
+    chance = [share / len(part) for part, share in zip(parts, o["mix"].values()) for _ in range(len(part))]
+    per_epoch = round(len(parts[0]) / next(iter(o["mix"].values())))
+    return DataLoader(ConcatDataset(parts), batch_size=o["batch_size"], drop_last=True, num_workers=4,
+                      collate_fn=stack, sampler=WeightedRandomSampler(chance, per_epoch))
 
 
 def build(o):
@@ -106,18 +125,20 @@ def val_map(model, folder, size, device):
 
 def train(data_dir, run_dir):
     o = {**DEFAULT, **RUNS[run_dir.name]}
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = DEVICE
     random.seed(o["seed"])
     torch.manual_seed(o["seed"])
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "options.json").write_text(json.dumps(o, indent=2))
-    model = build(o).to(device)
+    if o["start"]:                                       # fine-tune a finished run: same model, its weights
+        model = DetrForObjectDetection.from_pretrained(str(run_dir.parent / o["start"] / "best")).to(device)
+    else:
+        model = build(o).to(device)
     backbone = [p for n, p in model.named_parameters() if "backbone" in n]
     rest = [p for n, p in model.named_parameters() if "backbone" not in n]
     optimizer = torch.optim.AdamW([{"params": backbone, "lr": o["lr_backbone"]}, {"params": rest, "lr": o["lr"]}],
                                   weight_decay=o["weight_decay"])
-    pictures = DataLoader(Pictures(data_dir / "train", o["size"], flip=True), batch_size=o["batch_size"],
-                          shuffle=True, drop_last=True, num_workers=4, collate_fn=stack)
+    pictures = training_pictures(data_dir, o)
     state = {"epoch": 0, "best": -1.0, "waited": 0, "log": []}
     last = run_dir / "last.pt"                           # saved after every epoch
     if last.exists():                                    # continue a stopped training instead of starting over
@@ -151,7 +172,7 @@ def train(data_dir, run_dir):
 
 
 def load(run_dir):
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = DEVICE
     model = DetrForObjectDetection.from_pretrained(str(run_dir / "best")).to(device).eval()
     model.size = json.loads((run_dir / "options.json").read_text())["size"]   # predict() resizes to this
     return model
